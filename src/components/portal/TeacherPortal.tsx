@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { useDatabase } from "../../context/DatabaseContext";
+import { generateComprehensiveReport } from "../../utils/pdfExport";
+import { useToast } from "../../context/ToastContext";
 import type { Question } from "../../context/DatabaseContext";
+import PortalHeader from "../ui/PortalHeader";
 import { 
   Users, 
   Layers, 
@@ -16,17 +19,26 @@ import {
   Trash2, 
   Edit3, 
   Plus, 
-  Check, 
-  Printer, 
+  Check,
+  Printer,
   UploadCloud,
-  ChevronRight
+  ChevronRight,
+  BookOpen,
+  Activity,
+  AlertTriangle,
+  Target
 } from "lucide-react";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area, Cell } from 'recharts';
+import ReportCenter from "../ui/ReportCenter";
+
+import SmartGradebook from "./SmartGradebook";
 
 interface TeacherPortalProps {
   onLogout: () => void;
 }
 
 export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
+  const { toast } = useToast();
   const { 
     questions, 
     assessments, 
@@ -43,9 +55,8 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
   } = useDatabase();
 
   const teacherProf = profiles.teacher;
-  const [activeMenu, setActiveMenu] = useState<
-    "dashboard" | "qbank" | "curriculum" | "generator" | "management" | "upload" | "analytics" | "reports" | "profile"
-  >("dashboard");
+  const [activeMenu, setActiveMenu] = useState<string>("dashboard");
+  const [selectedReport, setSelectedReport] = useState<string | null>(null);
 
   // Question CRUD overlays / forms
   const [showAddQForm, setShowAddQForm] = useState(false);
@@ -165,6 +176,38 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
     }
   };
 
+  const handleAIAutoTag = () => {
+    if (!newQData.questionText) {
+      toast("Please enter a question text to auto-tag.", "error");
+      return;
+    }
+    
+    // Simulate AI parsing
+    setNewQData((prev) => {
+      let topic = prev.topic;
+      let chapter = prev.chapter;
+      let difficulty = prev.difficulty;
+      
+      const text = prev.questionText.toLowerCase();
+      if (text.includes("equation") || text.includes("x")) {
+        topic = "Algebra"; chapter = "Quadratic Equations"; difficulty = "Hard" as "Hard";
+      } else if (text.includes("angle") || text.includes("triangle") || text.includes("polygon")) {
+        topic = "Geometry"; chapter = "Polygons"; difficulty = "Medium" as "Medium";
+      } else if (text.includes("motion") || text.includes("force")) {
+        topic = "Forces"; chapter = "Laws of Motion"; difficulty = "Medium" as "Medium";
+      } else if (text.includes("atom") || text.includes("electron") || text.includes("proton")) {
+        topic = "Atomic Structure"; chapter = "Structure of Atom"; difficulty = "Medium" as "Medium";
+      } else if (text.includes("lens") || text.includes("light") || text.includes("optics")) {
+        topic = "Optics"; chapter = "Light Refraction"; difficulty = "Medium" as "Medium";
+      } else {
+        topic = "Algebra"; chapter = "General Algebra"; difficulty = "Easy" as "Easy";
+      }
+      
+      return { ...prev, topic, chapter, difficulty };
+    });
+    toast("AI successfully analyzed the text and auto-tagged the Topic, Chapter, and Difficulty Level!", "success");
+  };
+
   // Assessment Generator
   const generatePaperClick = () => {
     // Search matching questions
@@ -176,7 +219,7 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
     );
 
     if (pool.length === 0) {
-      alert(`No questions found in database matching Chapter/Difficulty criteria. Creating standard mock compilation.`);
+      toast(`No questions found in database matching Chapter/Difficulty criteria. Creating standard mock compilation.`, "info");
       setGeneratedPaper(questions.filter(q => q.topic.toLowerCase() === genTopic.toLowerCase()).slice(0, genQCount));
       return;
     }
@@ -197,7 +240,7 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
       dateAssigned: new Date().toISOString().split("T")[0]
     });
 
-    alert(`Assessment "${genTitle}" has been saved as Draft.`);
+    toast(`Assessment "${genTitle}" has been saved as Draft.`, "success");
     setGeneratedPaper([]);
     setActiveMenu("management");
   };
@@ -205,7 +248,7 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
   const handleCSVImportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!csvTargetAssessmentId) {
-      alert("Please select a target assessment.");
+      toast("Please select a target assessment.", "error");
       return;
     }
     const res = importCSV(csvText, csvTargetAssessmentId);
@@ -227,43 +270,11 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
 
   const uniqueTopics = Array.from(new Set(questions.map((q) => q.topic)));
 
-  // Printable Generator
-  const triggerPDFExport = (title: string, contentId: string) => {
-    const printWindow = window.open("", "_blank", "width=800,height=900");
-    if (!printWindow) {
-      alert("Popup blocked! Please allow popups to export PDFs.");
-      return;
-    }
-    const element = document.getElementById(contentId);
-    const htmlContent = element ? element.innerHTML : "<p>No content found</p>";
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>${title}</title>
-          <style>
-            body { font-family: 'Plus Jakarta Sans', sans-serif; color: #121214; padding: 40px; }
-            .header { border-bottom: 2px solid #E5E7EB; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; }
-            .badge { border: 2px solid #0052FF; color: #0052FF; font-weight: 900; font-size: 9px; padding: 5px 10px; border-radius: 6px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th { background-color: #F9FAFB; text-align: left; padding: 12px; font-size: 10px; border-bottom: 1px solid #E5E7EB; }
-            td { padding: 12px; font-size: 11px; border-bottom: 1px solid #F3F4F6; }
-            .total { font-weight: 800; font-size: 16px; margin: 30px 0; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div>
-              <div style="font-weight:800; font-size:14px;">AIOS EVALUATION BLUEPRINT PRINT-OUT</div>
-              <div style="font-size:9px; color:#9CA3AF; margin-top:4px;">Apex Academy Group &bull; confidential</div>
-            </div>
-            <div class="badge">TEACHER CONSOLE APPROVED</div>
-          </div>
-          ${htmlContent}
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
+  // Print logic using unified utility
+  const triggerPDFExport = (title: string) => {
+    generateComprehensiveReport(title, assessments, submissions, {
+      userRole: "teacher"
+    });
   };
 
   return (
@@ -292,11 +303,15 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
           <nav className="flex flex-col gap-1">
             {[
               { id: "dashboard", label: "Dashboard", icon: Users },
+              { id: "intervention", label: "Academic Intervention", icon: AlertTriangle },
+              { id: "health", label: "Academic Health", icon: Activity },
+              { id: "weak-topics", label: "Weak Topic Intel", icon: Target },
               { id: "qbank", label: "Question Bank", icon: Cpu },
               { id: "curriculum", label: "Curriculum Map", icon: Layers },
               { id: "generator", label: "Assessment Generator", icon: Sparkles },
               { id: "management", label: "Assessments Management", icon: FileText },
               { id: "upload", label: "Marks Upload", icon: FileSpreadsheet },
+              { id: "gradebook", label: "Smart Gradebook", icon: BookOpen },
               { id: "analytics", label: "Student Analytics", icon: TrendingUp },
               { id: "reports", label: "Reports", icon: FileText },
               { id: "profile", label: "Profile", icon: User },
@@ -351,10 +366,10 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
         {/* 1. TEACHER DASHBOARD */}
         {activeMenu === "dashboard" && (
           <div className="flex flex-col gap-8">
-            <div>
-              <h1 className="text-2xl font-black text-gray-900 uppercase tracking-wide">Teacher Command OS</h1>
-              <p className="text-xs text-gray-400 font-semibold mt-1">Welcome back, {teacherProf?.name} &bull; Apex Academy Group</p>
-            </div>
+            <PortalHeader 
+              title="Teacher Command OS" 
+              subtitle={`Welcome back, ${teacherProf?.name} • Apex Academy Group`}
+            />
 
             {/* Overview cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -424,7 +439,16 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
                 </h3>
                 <form onSubmit={handleAddQuestionSubmit} className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] uppercase font-bold text-gray-500">Question Content Text</label>
+                    <div className="flex justify-between items-center">
+                      <label className="text-[10px] uppercase font-bold text-gray-500">Question Content Text</label>
+                      <button 
+                        type="button"
+                        onClick={handleAIAutoTag}
+                        className="text-[9px] uppercase font-bold text-[#0052FF] bg-[#0052FF]/10 hover:bg-[#0052FF]/20 px-2.5 py-1 rounded-full flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
+                      >
+                        <Sparkles className="w-3 h-3" /> Auto-Tag with AI
+                      </button>
+                    </div>
                     <textarea 
                       required
                       rows={3}
@@ -595,24 +619,24 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
             {/* Questions Table */}
             <div className="bg-white border border-gray-150 rounded-3xl shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full text-left">
                   <thead>
-                    <tr>
-                      <th>Question Text</th>
-                      <th>Topic</th>
-                      <th>Type</th>
-                      <th>Difficulty</th>
-                      <th>Marks</th>
-                      <th className="no-print">Actions</th>
+                    <tr className="bg-gray-50 border-b border-gray-100">
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Question Text</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Topic</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Type</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Difficulty</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Marks</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider no-print">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredQList.map((q) => (
-                      <tr key={q.id}>
-                        <td className="max-w-xs truncate font-extrabold text-gray-900">{q.questionText}</td>
-                        <td className="font-semibold text-gray-600">{q.topic}</td>
-                        <td className="uppercase text-[9.5px] font-extrabold">{q.type}</td>
-                        <td>
+                      <tr key={q.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                        <td className="p-4 text-[11px] max-w-xs truncate font-extrabold text-gray-900">{q.questionText}</td>
+                        <td className="p-4 text-[11px] font-semibold text-gray-600">{q.topic}</td>
+                        <td className="p-4 text-[9.5px] uppercase font-extrabold">{q.type}</td>
+                        <td className="p-4">
                           <span className={`px-2 py-0.5 rounded font-black text-[9px] uppercase ${
                             q.difficulty === "Easy" ? "bg-emerald-50 text-emerald-700" :
                             q.difficulty === "Medium" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700"
@@ -620,8 +644,8 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
                             {q.difficulty}
                           </span>
                         </td>
-                        <td className="font-extrabold text-gray-900">{q.marks} Marks</td>
-                        <td className="no-print">
+                        <td className="p-4 text-[11px] font-extrabold text-gray-900">{q.marks} Marks</td>
+                        <td className="p-4 no-print">
                           <div className="flex gap-2">
                             <button 
                               onClick={() => handleEditQuestionClick(q)}
@@ -848,7 +872,7 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
                     <div className="flex justify-between items-center border-b border-gray-100 pb-3 no-print">
                       <span className="text-[9.5px] uppercase font-black tracking-widest text-[#0052FF]">AIOS Generated Preview</span>
                       <button 
-                        onClick={() => triggerPDFExport(genTitle, "pdf-gen-test")}
+                        onClick={() => triggerPDFExport(genTitle)}
                         className="flex items-center gap-1.5 text-xs text-gray-650 hover:text-gray-950 font-bold border border-gray-200 px-3 py-1.5 rounded-xl hover:bg-gray-55 cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5" />
@@ -928,27 +952,27 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
 
             <div className="bg-white border border-gray-150 rounded-3xl shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full text-left">
                   <thead>
-                    <tr>
-                      <th>Assessment Title</th>
-                      <th>Subject</th>
-                      <th>Topic</th>
-                      <th>Total Marks</th>
-                      <th>Assigned Date</th>
-                      <th>Status</th>
-                      <th>Action</th>
+                    <tr className="bg-gray-50 border-b border-gray-100">
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Assessment Title</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Subject</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Topic</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Total Marks</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Assigned Date</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Status</th>
+                      <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {assessments.map((a) => (
-                      <tr key={a.id}>
-                        <td className="font-extrabold uppercase text-gray-900">{a.title}</td>
-                        <td>{a.subject}</td>
-                        <td className="font-semibold text-gray-500">{a.topic}</td>
-                        <td className="font-bold text-[#0052FF]">{a.totalMarks} Marks</td>
-                        <td>{a.dateAssigned}</td>
-                        <td>
+                      <tr key={a.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                        <td className="p-4 text-[11px] font-extrabold uppercase text-gray-900">{a.title}</td>
+                        <td className="p-4 text-[11px] text-gray-600">{a.subject}</td>
+                        <td className="p-4 text-[11px] font-semibold text-gray-500">{a.topic}</td>
+                        <td className="p-4 text-[11px] font-bold text-[#0052FF]">{a.totalMarks} Marks</td>
+                        <td className="p-4 text-[11px] text-gray-600">{a.dateAssigned}</td>
+                        <td className="p-4">
                           <span className={`px-2.5 py-0.5 rounded font-black text-[9px] uppercase ${
                             a.status === "Published" ? "bg-amber-50 text-amber-700 border border-amber-100" :
                             a.status === "Completed" ? "bg-emerald-50 text-emerald-700 border border-emerald-100" :
@@ -957,12 +981,12 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
                             {a.status}
                           </span>
                         </td>
-                        <td>
+                        <td className="p-4">
                           {a.status === "Draft" ? (
                             <button
                               onClick={() => {
                                 publishAssessment(a.id);
-                                alert(`Assessment "${a.title}" is now published.`);
+                                toast(`Assessment "${a.title}" is now published.`, "success");
                               }}
                               className="bg-[#0052FF] hover:bg-[#0040D0] text-white px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase cursor-pointer"
                             >
@@ -1118,84 +1142,165 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
                   ))}
                 </div>
               </div>
-
             </div>
           </div>
         )}
 
-        {/* 8. REPORTS */}
-        {activeMenu === "reports" && (
-          <div className="flex flex-col gap-6 text-left">
-            <div className="flex justify-between items-center">
-              <div>
-                <h1 className="text-2xl font-black text-gray-900 uppercase tracking-wide">Educator Strategic Reports</h1>
-                <p className="text-xs text-gray-400 font-semibold mt-1">Review, preview, and download class-wide assessment analytics briefings</p>
-              </div>
+        {/* 6.5 SMART GRADEBOOK */}
+        {activeMenu === "gradebook" && (
+          <SmartGradebook />
+        )}
 
-              <button
-                onClick={() => triggerPDFExport("AIOS Class Evaluation Report", "pdf-teacher-report")}
-                className="flex items-center gap-2 bg-[#0052FF] hover:bg-[#0040D0] text-white px-5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider shadow-sm cursor-pointer"
-              >
+        {/* 7. REPORTS */}
+        {activeMenu === "reports" && !selectedReport && (
+          <ReportCenter 
+            role="teacher"
+            title="Educator Strategic Reports"
+            subtitle="Review, preview, and download class-wide assessment analytics briefings"
+            reports={assessments.filter(a => a.status !== "Draft").map((a) => ({
+              id: a.id,
+              name: a.title,
+              date: new Date(a.dateAssigned).toLocaleDateString(),
+              author: "System Engine",
+              type: "academic" as const,
+              status: "ready" as const
+            }))}
+            onPreview={(id) => setSelectedReport(id)}
+            onDownload={(_id) => triggerPDFExport("Class Performance Report")}
+          />
+        )}
+
+        {activeMenu === "reports" && selectedReport && (
+          <div className="flex flex-col gap-6">
+            <div className="flex items-center justify-between mb-2">
+              <button onClick={() => setSelectedReport(null)} className="text-gray-500 hover:text-gray-900 text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors">
+                &larr; Back to Report Center
+              </button>
+              <button onClick={() => triggerPDFExport("AIOS Class Evaluation Report")} className="bg-[#0052FF] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#0040D0] transition-colors cursor-pointer flex items-center gap-2 shadow-sm">
                 <Printer className="w-3.5 h-3.5" />
-                <span>Export Report PDF</span>
+                Export PDF
               </button>
             </div>
-
-            {/* Printable Frame */}
-            <div id="pdf-teacher-report" className="bg-white border border-gray-150 p-8 rounded-3xl shadow-sm text-left">
-              <div style={{ borderBottom: "2px solid #F3F4F6", paddingBottom: "15px", marginBottom: "20px" }}>
-                <span style={{ fontSize: "9px", fontWeight: 800, color: "#0052FF", textTransform: "uppercase" }}>CONFIDENTIAL DIAGNOSTIC SHEET</span>
-                <h3 style={{ fontSize: "16px", fontWeight: 900, textTransform: "uppercase", margin: "5px 0 0 0" }}>Grade 8 Division A Mathematics Report</h3>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "20px", marginBottom: "30px" }}>
-                <div style={{ border: "1px solid #E5E7EB", padding: "12px", borderRadius: "12px" }}>
-                  <span style={{ fontSize: "8.5px", color: "#9CA3AF", fontWeight: 700, textTransform: "uppercase" }}>Active Students</span>
-                  <div style={{ fontSize: "16px", fontWeight: 900, marginTop: "4px" }}>42 Pupils</div>
+            
+            <div className="bg-white border border-gray-200 p-8 rounded-3xl shadow-sm">
+              <div className="border-b-2 border-purple-500 pb-4 mb-8 flex justify-between items-end">
+                <div>
+                  <h1 className="text-2xl font-black text-gray-900 uppercase tracking-wide">Classroom Intelligence Brief</h1>
+                  <p className="text-xs font-bold text-gray-400 mt-1 uppercase">Cohort Diagnostics & Intervention</p>
                 </div>
-                <div style={{ border: "1px solid #E5E7EB", padding: "12px", borderRadius: "12px" }}>
-                  <span style={{ fontSize: "8.5px", color: "#9CA3AF", fontWeight: 700, textTransform: "uppercase" }}>Class average accuracy</span>
-                  <div style={{ fontSize: "16px", fontWeight: 900, marginTop: "4px", color: "#10B981" }}>{classAverages}%</div>
-                </div>
-                <div style={{ border: "1px solid #E5E7EB", padding: "12px", borderRadius: "12px" }}>
-                  <span style={{ fontSize: "8.5px", color: "#9CA3AF", fontWeight: 700, textTransform: "uppercase" }}>Assessments mapped</span>
-                  <div style={{ fontSize: "16px", fontWeight: 900, marginTop: "4px" }}>{assessments.length} Tests</div>
+                <div className="text-right">
+                  <div className="bg-purple-100 text-purple-700 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider mb-1 inline-block">Educator Profile</div>
+                  <div className="text-sm font-black text-gray-900">{teacherProf?.name}</div>
+                  <div className="text-[10px] font-bold text-gray-500">Grade 10 Physics</div>
                 </div>
               </div>
 
-              <h4 style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", borderBottom: "1px solid #E5E7EB", paddingBottom: "5px" }}>Assessment scores breakdown</h4>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Student Name</th>
-                    <th>Roll Number</th>
-                    <th>Assessment</th>
-                    <th>Obtained Score</th>
-                    <th>Proficiency Rank</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {submissions.map((sub, i) => (
-                    <tr key={i}>
-                      <td style={{ fontWeight: "bold" }}>{sub.studentName}</td>
-                      <td style={{ fontFamily: "monospace" }}>{sub.studentId.replace("student_", "")}</td>
-                      <td>{sub.assessmentTitle}</td>
-                      <td style={{ fontWeight: "black", color: "#0052FF" }}>{sub.score}%</td>
-                      <td>
-                        <span style={{ fontSize: "8px", background: "#EEF2FF", padding: "2px 6px", borderRadius: "4px", fontWeight: 800 }}>
-                          {sub.score >= 75 ? "EXCELLENT" : sub.score >= 50 ? "PROFICIENT" : "SUPPORT NEEDED"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {/* KPI GRID */}
+              <div className="grid grid-cols-4 gap-4 mb-8">
+                {[
+                  { label: "Class Average", value: "72%", color: "text-gray-900" },
+                  { label: "Active Students", value: "34", color: "text-gray-900" },
+                  { label: "At Risk Students", value: "5", color: "text-red-500" },
+                  { label: "Top Quartile", value: "28%", color: "text-emerald-500" }
+                ].map((k, i) => (
+                  <div key={i} className="bg-gray-50 border border-gray-100 p-4 rounded-xl">
+                    <div className="text-[9px] uppercase font-black text-gray-400 tracking-wider mb-1">{k.label}</div>
+                    <div className={`text-2xl font-black ${k.color}`}>{k.value}</div>
+                  </div>
+                ))}
+              </div>
 
-              <div style={{ border: "1px solid #E5E7EB", padding: "15px", borderRadius: "12px", backgroundColor: "#F9FAFB", marginTop: "20px" }}>
-                <span style={{ fontSize: "9px", fontWeight: 900, color: "#0052FF", textTransform: "uppercase" }}>AI Syllabus Diagnostics Summary</span>
-                <p style={{ fontSize: "10.5px", lineHeight: "1.5", color: "#4B5563", marginTop: "5px" }}>
-                  Aggregate analytics show stable mathematics progress across Grade 8. Algebra Chapter 2 mid-term examinations yielded an average class rating of {classAverages}%. Conceptual deficit triggers remain restricted to the "Quadratic Factoring" topic. Recommend utilizing custom practice generator worksheet items for recovery blocks.
-                </p>
+              <div className="grid grid-cols-3 gap-8">
+                <div className="col-span-2 flex flex-col gap-8">
+                  {/* Topic Heatmap (Simulated via BarChart with color cells) */}
+                  <div>
+                    <h3 className="text-[11px] font-black text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2"><div className="w-1.5 h-1.5 bg-purple-500 rounded-sm"></div>Topic Performance Heatmap</h3>
+                    <div className="h-56 w-full border border-gray-100 rounded-xl p-4 bg-gray-50/50">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={[
+                          { name: 'Kinematics', avg: 55, fill: '#EF4444' },
+                          { name: 'Dynamics', avg: 78, fill: '#F59E0B' },
+                          { name: 'Thermo', avg: 42, fill: '#EF4444' },
+                          { name: 'Waves', avg: 85, fill: '#10B981' },
+                          { name: 'Optics', avg: 90, fill: '#10B981' }
+                        ]}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#6B7280', fontWeight: 700}} dy={10} />
+                          <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#6B7280', fontWeight: 700}} dx={-10} domain={[0, 100]} />
+                          <Tooltip cursor={{fill: '#F3F4F6'}} contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'}} />
+                          <Bar dataKey="avg" radius={[4,4,0,0]}>
+                            {
+                              [55, 78, 42, 85, 90].map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={entry < 60 ? '#EF4444' : entry < 80 ? '#F59E0B' : '#10B981'} />
+                              ))
+                            }
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Bell Curve Distribution */}
+                  <div>
+                    <h3 className="text-[11px] font-black text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2"><div className="w-1.5 h-1.5 bg-purple-500 rounded-sm"></div>Score Distribution Curve</h3>
+                    <div className="h-48 w-full border border-gray-100 rounded-xl p-4 bg-gray-50/50">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={[
+                          { range: '0-20', count: 1 },
+                          { range: '21-40', count: 4 },
+                          { range: '41-60', count: 15 },
+                          { range: '61-80', count: 10 },
+                          { range: '81-100', count: 4 }
+                        ]}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                          <XAxis dataKey="range" axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#6B7280', fontWeight: 700}} dy={10} />
+                          <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#6B7280', fontWeight: 700}} dx={-10} />
+                          <Tooltip cursor={{stroke: '#8B5CF6', strokeWidth: 2}} contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'}} />
+                          <Area type="monotone" dataKey="count" stroke="#8B5CF6" strokeWidth={3} fillOpacity={0.2} fill="#8B5CF6" />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-8">
+                  {/* Critical Deficits */}
+                  <div className="bg-gray-50 border border-gray-100 p-4 rounded-xl">
+                    <h3 className="text-[10px] font-black text-gray-900 uppercase tracking-wider mb-4 text-center">Critical Deficits</h3>
+                    <div className="flex flex-col gap-4">
+                      {[
+                        { s: "Thermo (Law 1)", v: 58 },
+                        { s: "Vector Addition", v: 45 },
+                        { s: "Fluid Dyn", v: 30 }
+                      ].map((sub, i) => (
+                        <div key={i} className="flex flex-col gap-1">
+                          <div className="flex justify-between items-end">
+                            <span className="text-[10px] font-bold text-gray-700">{sub.s}</span>
+                            <span className="text-[9px] font-black text-red-500">{sub.v}% Failure</span>
+                          </div>
+                          <div className="w-full bg-red-100 h-2.5 rounded-full overflow-hidden">
+                            <div className="h-full bg-red-500 rounded-full" style={{ width: `${sub.v}%` }}></div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* AI Interventions */}
+                  <div className="bg-purple-50/50 border border-purple-100 p-5 rounded-xl flex-1 flex flex-col">
+                    <h3 className="text-[11px] font-black text-purple-700 uppercase tracking-wider mb-4 flex items-center gap-2"><Sparkles className="w-3.5 h-3.5" /> AI Interventions</h3>
+                    <div className="flex flex-col gap-3">
+                      <div>
+                        <div className="text-[9px] uppercase font-black text-amber-600 mb-1 tracking-wider">Suggested Interventions</div>
+                        <p className="text-[11px] text-gray-700 font-semibold leading-relaxed">Generate a remedial practice set focusing exclusively on Vector Math for the 5 'At Risk' students.</p>
+                      </div>
+                      <div className="mt-auto pt-3 border-t border-purple-200">
+                        <div className="text-[9px] uppercase font-black text-purple-700 mb-1 tracking-wider">Recommended Actions</div>
+                        <p className="text-[11px] text-gray-700 font-bold leading-relaxed">The class bimodal distribution suggests a split in understanding. Recommend implementing peer-programming for upcoming labs.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1315,6 +1420,100 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
                 )}
               </div>
 
+            </div>
+          </div>
+        )}
+        {/* ACADEMIC INTERVENTION CENTER */}
+        {activeMenu === "intervention" && (
+          <div className="flex flex-col gap-8">
+            <PortalHeader title="Academic Intervention Center" subtitle="Command center for students requiring immediate support" />
+            <div className="bg-white border border-red-100 p-8 rounded-3xl shadow-sm relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-2 h-full bg-red-500"></div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-lg font-black text-gray-900 uppercase">Critical Interventions (3)</h3>
+                <button className="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-xs font-bold hover:bg-red-100 transition-colors cursor-pointer">Generate Remedial Plans</button>
+              </div>
+              <div className="grid grid-cols-1 gap-4">
+                {[
+                  { name: "John Doe", id: "STU-8012", subject: "Mathematics", reason: "Scored < 40% in last 3 assessments", priority: "High" },
+                  { name: "Sarah Connor", id: "STU-8145", subject: "Physics", reason: "Consecutive decline in conceptual questions", priority: "High" },
+                  { name: "Mike Ross", id: "STU-8099", subject: "Chemistry", reason: "Missed 2 weekly evaluations", priority: "Medium" }
+                ].map((student, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-4 border border-gray-100 rounded-2xl bg-gray-50/50 hover:border-gray-200 transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-600 text-xs shrink-0">
+                        {student.name.split(' ').map(n => n[0]).join('')}
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-gray-900">{student.name} <span className="text-gray-400 text-xs font-normal">({student.id})</span></h4>
+                        <p className="text-[11px] text-gray-500 font-semibold mt-0.5">{student.subject} • {student.reason}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded ${student.priority === 'High' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}>
+                        {student.priority} Priority
+                      </span>
+                      <button className="bg-white border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-50 text-[#0052FF] cursor-pointer">Review</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ACADEMIC HEALTH CENTER */}
+        {activeMenu === "health" && (
+          <div className="flex flex-col gap-8">
+            <PortalHeader title="Academic Health Center" subtitle="Real-time class and student performance health scores" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                { class: "Grade 8 - Div A", score: 85, status: "Healthy", trend: "+2.4%" },
+                { class: "Grade 8 - Div B", score: 72, status: "At Risk", trend: "-1.2%" },
+                { class: "Grade 9 - Div A", score: 91, status: "Excellent", trend: "+0.8%" }
+              ].map((c, idx) => (
+                <div key={idx} className="bg-white border border-gray-150 p-6 rounded-3xl shadow-sm text-center flex flex-col items-center hover:shadow-md transition-shadow">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-2">{c.class}</span>
+                  <div className={`w-24 h-24 rounded-full flex items-center justify-center border-4 ${c.score >= 80 ? 'border-emerald-400 text-emerald-500' : c.score >= 70 ? 'border-amber-400 text-amber-500' : 'border-red-400 text-red-500'} mb-4 bg-gray-50`}>
+                    <span className="text-3xl font-black">{c.score}</span>
+                  </div>
+                  <h4 className="text-sm font-bold text-gray-900">{c.status}</h4>
+                  <span className={`text-xs font-semibold ${c.trend.startsWith('+') ? 'text-emerald-500' : 'text-red-500'} mt-1`}>{c.trend} this week</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* WEAK TOPIC INTELLIGENCE */}
+        {activeMenu === "weak-topics" && (
+          <div className="flex flex-col gap-8">
+            <PortalHeader title="Weak Topic Intelligence Center" subtitle="Granular drill-down into most failed concepts" />
+            <div className="bg-white border border-gray-150 p-8 rounded-3xl shadow-sm">
+              <h3 className="text-sm font-black text-gray-900 uppercase tracking-wide mb-6">Top Conceptual Deficits (Grade 8 Math)</h3>
+              <div className="flex flex-col gap-5">
+                {[
+                  { topic: "Quadratic Equations (Factoring)", failRate: 45, impact: "High", affected: 18 },
+                  { topic: "Trigonometric Ratios", failRate: 32, impact: "Medium", affected: 12 },
+                  { topic: "Linear Algebra (Two Variables)", failRate: 28, impact: "Low", affected: 9 }
+                ].map((topic, idx) => (
+                  <div key={idx} className="flex items-center gap-4">
+                    <div className="flex-1">
+                      <div className="flex justify-between items-end mb-1">
+                        <span className="text-xs font-bold text-gray-800">{topic.topic}</span>
+                        <span className="text-[10px] text-gray-500 font-semibold">{topic.affected} students struggling</span>
+                      </div>
+                      <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                        <div className="bg-[#0052FF] h-2.5 rounded-full transition-all duration-1000 ease-out" style={{ width: `${topic.failRate}%` }}></div>
+                      </div>
+                    </div>
+                    <div className="w-16 text-right">
+                      <span className="text-xs font-black text-gray-900">{topic.failRate}%</span>
+                      <span className="text-[9px] block text-gray-400 uppercase">Fail Rate</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

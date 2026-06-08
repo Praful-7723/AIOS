@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Download, FileText, User, Users, GraduationCap, Check } from "lucide-react";
+import DetailedStudentReport from "./ui/DetailedStudentReport";
 
 export default function ReportPDFPreview() {
   const [activeReport, setActiveReport] = useState<"student" | "teacher" | "principal">("student");
@@ -70,199 +71,166 @@ export default function ReportPDFPreview() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8 items-stretch">
         
         {/* A4 Paper Canvas representation */}
-        <div className="bg-[#E5E7EB] p-6 rounded-2xl flex justify-center items-center overflow-x-auto min-h-[500px]">
+        <div className={`bg-[#E5E7EB] p-6 rounded-2xl flex justify-center items-start overflow-x-auto overflow-y-auto max-h-[800px] custom-scrollbar ${activeReport === 'student' ? '' : 'min-h-[500px] items-center'}`}>
           
-          <div className="w-[520px] h-[700px] bg-white shadow-2xl p-8 rounded-lg flex flex-col justify-between relative text-left select-none border border-gray-150 shrink-0">
-            
-            {/* Stamp / Margins decoration */}
-            <div className="absolute top-0 right-0 w-16 h-16 bg-[#0052FF]/5 border-b border-l border-gray-100 rounded-bl-xl flex items-center justify-center">
-              <span className="text-[8px] font-bold text-[#0052FF] rotate-12 uppercase border border-[#0052FF] px-1 rounded">AIOS CERT</span>
-            </div>
+          <AnimatePresence mode="wait">
+            {activeReport === "student" && (
+              <motion.div
+                key="student-full"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="origin-top transform lg:scale-90 xl:scale-100 transition-transform"
+              >
+                <DetailedStudentReport />
+              </motion.div>
+            )}
 
-            {/* Document Header */}
-            <div>
-              <div className="flex justify-between items-start border-b border-gray-200 pb-4 mb-4">
+            {activeReport !== "student" && (
+              <motion.div
+                key="other-reports"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="w-[520px] h-[700px] bg-white shadow-2xl p-8 rounded-lg flex flex-col justify-between relative text-left select-none border border-gray-150 shrink-0"
+              >
+                {/* Stamp / Margins decoration */}
+                <div className="absolute top-0 right-0 w-16 h-16 bg-[#0052FF]/5 border-b border-l border-gray-100 rounded-bl-xl flex items-center justify-center">
+                  <span className="text-[8px] font-bold text-[#0052FF] rotate-12 uppercase border border-[#0052FF] px-1 rounded">AIOS CERT</span>
+                </div>
+
+                {/* Document Header */}
                 <div>
-                  <h4 className="text-[12px] font-black text-gray-900 tracking-tight">ACADEMIC INTELLIGENCE OPERATING SYSTEM</h4>
-                  <span className="text-[8px] text-gray-400 font-bold block uppercase mt-0.5">Evaluation Year 2026-27 &bull; Confidential Report</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[9px] font-black text-gray-900 block">AIOS-REP-058</span>
-                  <span className="text-[7px] text-gray-400 font-bold block">Page 1 of 1</span>
-                </div>
-              </div>
-
-              {/* Dynamic Content Switching depending on state */}
-              <AnimatePresence mode="wait">
-                
-                {/* 1. STUDENT REPORT CARD PDF VIEW */}
-                {activeReport === "student" && (
-                  <motion.div
-                    key="student"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="flex flex-col"
-                  >
-                    <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 mb-4 flex justify-between">
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Student Name</span>
-                        <strong className="text-[11px] text-gray-800">Aarav Sharma</strong>
-                      </div>
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Grade</span>
-                        <strong className="text-[11px] text-gray-800">Grade 8 - Division A</strong>
-                      </div>
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Overall Score</span>
-                        <strong className="text-[11px] text-[#0052FF] font-black">84.5%</strong>
-                      </div>
+                  <div className="flex justify-between items-start border-b border-gray-200 pb-4 mb-4">
+                    <div>
+                      <h4 className="text-[12px] font-black text-gray-900 tracking-tight">ACADEMIC INTELLIGENCE OPERATING SYSTEM</h4>
+                      <span className="text-[8px] text-gray-400 font-bold block uppercase mt-0.5">Evaluation Year 2026-27 &bull; Confidential Report</span>
                     </div>
+                    <div className="text-right">
+                      <span className="text-[9px] font-black text-gray-900 block">AIOS-REP-058</span>
+                      <span className="text-[7px] text-gray-400 font-bold block">Page 1 of 1</span>
+                    </div>
+                  </div>
 
-                    <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-2">Subject Mastery Breakdown</h5>
-                    
-                    {/* Visual bar mockups inside PDF */}
-                    <div className="flex flex-col gap-2 mb-4">
-                      {[
-                        { title: "Mathematics", score: 92, status: "High Proficiency" },
-                        { title: "Physics", score: 76, status: "Proficient" },
-                        { title: "Chemistry", score: 55, status: "Needs Support" },
-                      ].map((sub, i) => (
-                        <div key={i} className="flex flex-col">
-                          <div className="flex justify-between items-center text-[9px] text-gray-700 font-semibold mb-0.5">
-                            <span>{sub.title}</span>
-                            <span className="font-extrabold text-gray-900">{sub.score}% ({sub.status})</span>
+                  {/* Dynamic Content Switching depending on state */}
+                  <AnimatePresence mode="wait">
+
+                    {/* 2. TEACHER ACTION REPORT PDF VIEW */}
+                    {activeReport === "teacher" && (
+                      <motion.div
+                        key="teacher"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="flex flex-col"
+                      >
+                        <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 mb-4 flex justify-between">
+                          <div>
+                            <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Class Unit</span>
+                            <strong className="text-[11px] text-gray-800">Physics - Grade 8</strong>
                           </div>
-                          <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-gray-800" style={{ width: `${sub.score}%` }} />
+                          <div>
+                            <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Class Health Score</span>
+                            <strong className="text-[11px] text-gray-800 font-bold">82/100</strong>
+                          </div>
+                          <div>
+                            <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">At-Risk Student Count</span>
+                            <strong className="text-[11px] text-red-600 font-bold">4 Students</strong>
                           </div>
                         </div>
-                      ))}
-                    </div>
 
-                    <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-2">AI-Driven Target Action Points</h5>
-                    <div className="border-l-2 border-[#0052FF] pl-3 py-1 bg-[#0052FF]/5 rounded-r">
-                      <p className="text-[9.5px] leading-relaxed text-gray-600 font-medium italic">
-                        "Aarav shows exceptional analytical skills in mathematical theorems but has a noticeable conceptual deficit in organic compound structures. Recommend distributing 3 target practice units on Chemistry Chapter 3."
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-
-                {/* 2. TEACHER ACTION REPORT PDF VIEW */}
-                {activeReport === "teacher" && (
-                  <motion.div
-                    key="teacher"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="flex flex-col"
-                  >
-                    <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 mb-4 flex justify-between">
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Class Unit</span>
-                        <strong className="text-[11px] text-gray-800">Physics - Grade 8</strong>
-                      </div>
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Weak Areas Detected</span>
-                        <strong className="text-[11px] text-red-600 font-bold">2 Core Topics</strong>
-                      </div>
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Test Accuracy avg</span>
-                        <strong className="text-[11px] text-gray-800 font-bold">68.2%</strong>
-                      </div>
-                    </div>
-
-                    <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-2">Syllabus Learning Gaps</h5>
-                    
-                    <div className="flex flex-col gap-2 mb-4">
-                      <div className="p-2 border border-red-100 bg-red-50/50 rounded-lg flex items-center justify-between">
-                        <div>
-                          <span className="text-[9px] font-bold text-red-700 block">Current electricity (Ohm's Law)</span>
-                          <span className="text-[7.5px] text-red-500 font-medium">65% of students scored below 50% accuracy</span>
+                        <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-2">Learning Gap Analysis</h5>
+                        
+                        <div className="flex flex-col gap-2 mb-4">
+                          <div className="p-2 border border-red-100 bg-red-50/50 rounded-lg flex items-center justify-between">
+                            <div>
+                              <span className="text-[9px] font-bold text-red-700 block">Most Difficult Topic: Current Electricity</span>
+                              <span className="text-[7.5px] text-red-500 font-medium">Concept retention is low across the cohort.</span>
+                            </div>
+                            <span className="text-[10px] font-black text-red-700">ACTION REQUIRED</span>
+                          </div>
+                          <div className="p-2 border border-emerald-100 bg-emerald-50/50 rounded-lg flex items-center justify-between">
+                            <div>
+                              <span className="text-[9px] font-bold text-emerald-700 block">Most Improved Topic: Thermodynamics</span>
+                              <span className="text-[7.5px] text-emerald-600 font-medium">Strong mastery demonstrated in recent assessments.</span>
+                            </div>
+                            <span className="text-[10px] font-black text-emerald-700">ON TRACK</span>
+                          </div>
                         </div>
-                        <span className="text-[10px] font-black text-red-700">ALERT</span>
-                      </div>
-                      <div className="p-2 border border-amber-100 bg-amber-50/50 rounded-lg flex items-center justify-between">
-                        <div>
-                          <span className="text-[9px] font-bold text-amber-700 block">Optics (Refraction rules)</span>
-                          <span className="text-[7.5px] text-amber-500 font-medium">40% of class struggle with convex lens calculations</span>
+
+                        <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-1.5">Teacher Action Priorities</h5>
+                        <ul className="text-[9px] leading-relaxed text-gray-600 list-disc pl-4 space-y-1 font-semibold">
+                          <li>Conduct a revision session focused on Current Electricity.</li>
+                          <li>Group low-performing students for targeted remediation in Optics.</li>
+                          <li>Provide additional practice exercises for convex lens calculations.</li>
+                        </ul>
+                      </motion.div>
+                    )}
+
+                    {/* 3. PRINCIPAL STRATEGIC BRIEF PDF VIEW */}
+                    {activeReport === "principal" && (
+                      <motion.div
+                        key="principal"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="flex flex-col"
+                      >
+                        <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 mb-4 flex justify-between">
+                          <div>
+                            <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Institution</span>
+                            <strong className="text-[11px] text-gray-800">Apex Academy Group</strong>
+                          </div>
+                          <div>
+                            <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">School Health Score</span>
+                            <strong className="text-[11px] text-gray-800 font-bold">88/100</strong>
+                          </div>
+                          <div>
+                            <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Top Subject</span>
+                            <strong className="text-[11px] text-emerald-600 font-bold">Science</strong>
+                          </div>
                         </div>
-                        <span className="text-[10px] font-black text-amber-700">WARN</span>
-                      </div>
-                    </div>
 
-                    <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-1.5">Action Plan Blueprint</h5>
-                    <ul className="text-[9px] leading-relaxed text-gray-600 list-disc pl-4 space-y-1 font-semibold">
-                      <li>Launch Ohm's Law class-wide smart practice quiz by Friday.</li>
-                      <li>Review refraction formula during the next interactive lab session.</li>
-                      <li>Run a 10-minute micro-assessment on convex lens geometry.</li>
-                    </ul>
-                  </motion.div>
-                )}
+                        <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-2">School Group Performance Standings</h5>
+                        
+                        <div className="grid grid-cols-2 gap-3 mb-4">
+                          <div className="border border-gray-100 p-2 rounded-lg">
+                            <span className="text-[8px] font-bold text-gray-400 block">TOP PERFORMING CLASS</span>
+                            <span className="text-[11px] font-extrabold text-gray-900 block mt-0.5">Grade 9 Science (88.4%)</span>
+                            <span className="text-[7.5px] text-emerald-500 font-semibold mt-0.5 block">&bull; Science departments demonstrate strong alignment</span>
+                          </div>
+                          <div className="border border-gray-100 p-2 rounded-lg">
+                            <span className="text-[8px] font-bold text-gray-400 block">WEAKEST PERFORMING CLASS</span>
+                            <span className="text-[11px] font-extrabold text-gray-900 block mt-0.5">Grade 7 Chemistry (62.1%)</span>
+                            <span className="text-[7.5px] text-red-500 font-semibold mt-0.5 block">&bull; Requires academic intervention due to declining performance</span>
+                          </div>
+                        </div>
 
-                {/* 3. PRINCIPAL STRATEGIC BRIEF PDF VIEW */}
-                {activeReport === "principal" && (
-                  <motion.div
-                    key="principal"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="flex flex-col"
-                  >
-                    <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 mb-4 flex justify-between">
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Institution</span>
-                        <strong className="text-[11px] text-gray-800">Apex Academy Group</strong>
-                      </div>
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Active Cohorts</span>
-                        <strong className="text-[11px] text-gray-800">12 Class Groups</strong>
-                      </div>
-                      <div>
-                        <span className="text-[8px] uppercase tracking-wider text-gray-400 block font-bold">Growth Velocity</span>
-                        <strong className="text-[11px] text-emerald-600 font-bold">+18.4% YoY</strong>
-                      </div>
-                    </div>
+                        <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-1.5">Administrative Recommendations</h5>
+                        <p className="text-[9.5px] leading-relaxed text-gray-600 font-semibold">
+                          Grade 8 Mathematics requires immediate curriculum support. Consider scheduling cross-departmental training to replicate the success of the Science department's recent instructional methods. Overall institutional health remains strong.
+                        </p>
+                      </motion.div>
+                    )}
 
-                    <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-2">School Group Performance Standings</h5>
-                    
-                    <div className="grid grid-cols-2 gap-3 mb-4">
-                      <div className="border border-gray-100 p-2 rounded-lg">
-                        <span className="text-[8px] font-bold text-gray-400 block">HIGHEST SCORING COHORT</span>
-                        <span className="text-[11px] font-extrabold text-gray-900 block mt-0.5">Grade 9 Science (88.4%)</span>
-                        <span className="text-[7.5px] text-emerald-500 font-semibold mt-0.5 block">&bull; Dynamic digital assessments active</span>
-                      </div>
-                      <div className="border border-gray-100 p-2 rounded-lg">
-                        <span className="text-[8px] font-bold text-gray-400 block">IMPROVEMENT REQUIRED</span>
-                        <span className="text-[11px] font-extrabold text-gray-900 block mt-0.5">Grade 7 Chemistry (62.1%)</span>
-                        <span className="text-[7.5px] text-red-500 font-semibold mt-0.5 block">&bull; Intervention worksheets dispatched</span>
-                      </div>
-                    </div>
+                  </AnimatePresence>
+                </div>
 
-                    <h5 className="text-[9px] font-extrabold text-gray-900 uppercase tracking-wider mb-1.5">Academic Strategic Insights</h5>
-                    <p className="text-[9.5px] leading-relaxed text-gray-600 font-semibold">
-                      Integration of AIOS automated diagnostic assessment has successfully lowered teacher preparation labor metrics by <strong className="text-[#0052FF]">80%</strong>. Student remediation cycles have decreased from 14 days down to <strong className="text-gray-900">24 hours</strong>, translating to measurable growth spikes across Grade 8.
-                    </p>
-                  </motion.div>
-                )}
+                {/* Document Footer */}
+                <div className="border-t border-gray-100 pt-4 mt-4 flex justify-between items-end text-gray-400">
+                  <div>
+                    <span className="text-[7px] font-bold block uppercase">Certified by AIOS Engine</span>
+                    <span className="text-[6.5px] font-semibold block mt-0.5">Hash Key: 0x82f42a591cd68b4ef21</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[7.5px] font-bold text-gray-600 block">Academic Director Signature</span>
+                    <div className="h-4 border-b border-dashed border-gray-300 w-24 ml-auto mt-1" />
+                  </div>
+                </div>
 
-              </AnimatePresence>
-            </div>
-
-            {/* Document Footer */}
-            <div className="border-t border-gray-100 pt-4 mt-4 flex justify-between items-end text-gray-400">
-              <div>
-                <span className="text-[7px] font-bold block uppercase">Certified by AIOS Engine</span>
-                <span className="text-[6.5px] font-semibold block mt-0.5">Hash Key: 0x82f42a591cd68b4ef21</span>
-              </div>
-              <div className="text-right">
-                <span className="text-[7.5px] font-bold text-gray-600 block">Academic Director Signature</span>
-                <div className="h-4 border-b border-dashed border-gray-300 w-24 ml-auto mt-1" />
-              </div>
-            </div>
-
-          </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Informational Context (Right Panel) */}

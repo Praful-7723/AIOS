@@ -1,5 +1,8 @@
 import React, { useState } from "react";
 import { useDatabase } from "../../context/DatabaseContext";
+import { generateComprehensiveReport } from "../../utils/pdfExport";
+import { useToast } from "../../context/ToastContext";
+import PortalHeader from "../ui/PortalHeader";
 import type { Question, Assessment } from "../../context/DatabaseContext";
 import { 
   User, 
@@ -15,14 +18,21 @@ import {
   HelpCircle, 
   Printer, 
   LogOut,
-  Edit2
+  Edit2,
+  TrendingUp,
+  BarChart2
 } from "lucide-react";
+import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import ReportCenter from "../ui/ReportCenter";
+
+import AIPracticeView from "./AIPracticeView";
 
 interface StudentPortalProps {
   onLogout: () => void;
 }
 
 export default function StudentPortal({ onLogout }: StudentPortalProps) {
+  const { toast } = useToast();
   const { 
     assessments, 
     questions, 
@@ -34,7 +44,8 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
   } = useDatabase();
 
   const studentProf = profiles.student;
-  const [activeMenu, setActiveMenu] = useState<"dashboard" | "assessments" | "results" | "practice" | "profile">("dashboard");
+  const [activeMenu, setActiveMenu] = useState<"dashboard" | "assessments" | "results" | "growth" | "practice" | "reports" | "profile">("dashboard");
+  const [selectedReport, setSelectedReport] = useState<string | null>(null);
 
   // Exam Player State
   const [activeExam, setActiveExam] = useState<Assessment | null>(null);
@@ -80,7 +91,7 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
 
   const handleSaveExamAnswers = () => {
     // Simulated temporary notification
-    alert("Draft answers saved successfully in-memory.");
+    toast("Draft answers saved successfully in-memory.", "success");
   };
 
   const handleSubmitExam = () => {
@@ -118,132 +129,12 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
     setEditMode(false);
   };
 
-  // PDF Export Print Frame generator
-  const triggerPDFExport = (title: string, contentId: string) => {
-    const printWindow = window.open("", "_blank", "width=800,height=900");
-    if (!printWindow) {
-      alert("Popup blocked! Please allow popups to export PDFs.");
-      return;
-    }
-
-    const element = document.getElementById(contentId);
-    const htmlContent = element ? element.innerHTML : "<p>No content found</p>";
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>${title}</title>
-          <style>
-            body { 
-              font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; 
-              color: #121214; 
-              padding: 40px; 
-              background: #FFFFFF; 
-            }
-            .header-bar {
-              border-bottom: 2px solid #E5E7EB;
-              padding-bottom: 20px;
-              margin-bottom: 30px;
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-            }
-            .logo-title {
-              font-size: 14px;
-              font-weight: 800;
-              letter-spacing: 0.1em;
-              color: #121214;
-            }
-            .title-sec {
-              font-size: 24px;
-              font-weight: 900;
-              margin: 20px 0 10px 0;
-              text-transform: uppercase;
-            }
-            .stats-grid {
-              display: grid;
-              grid-cols-3;
-              grid-template-columns: repeat(3, minmax(0, 1fr));
-              gap: 20px;
-              margin: 30px 0;
-            }
-            .stat-box {
-              border: 1px solid #E5E7EB;
-              padding: 15px;
-              border-radius: 12px;
-            }
-            .stat-lbl {
-              font-size: 9px;
-              text-transform: uppercase;
-              color: #6B7280;
-              font-weight: 700;
-            }
-            .stat-val {
-              font-size: 18px;
-              font-weight: 800;
-              color: #0052FF;
-              margin-top: 5px;
-            }
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-top: 20px;
-            }
-            th {
-              background-color: #F9FAFB;
-              text-align: left;
-              padding: 12px;
-              font-size: 10px;
-              text-transform: uppercase;
-              color: #4B5563;
-              border-bottom: 1px solid #E5E7EB;
-            }
-            td {
-              padding: 12px;
-              font-size: 11px;
-              border-bottom: 1px solid #F3F4F6;
-            }
-            .seal-stamp {
-              border: 2px solid #0052FF;
-              color: #0052FF;
-              font-weight: 900;
-              font-size: 9px;
-              padding: 5px 10px;
-              border-radius: 6px;
-              display: inline-block;
-              transform: rotate(-3deg);
-            }
-            @media print {
-              body { -webkit-print-color-adjust: exact; }
-              .no-print { display: none; }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header-bar">
-            <div>
-              <div class="logo-title">ACADEMIC INTELLIGENCE OPERATING SYSTEM</div>
-              <div style="font-size: 9px; color: #9CA3AF; margin-top: 4px;">Apex Academy Group &bull; Secure AIOS Core</div>
-            </div>
-            <div class="seal-stamp">AIOS VERIFIED</div>
-          </div>
-          
-          ${htmlContent}
-          
-          <div style="margin-top: 60px; border-t: 1px dashed #E5E7EB; padding-top: 20px; display: flex; justify-content: space-between; font-size: 10px; color: #6B7280;">
-            <div>Export Date: ${new Date().toLocaleDateString()}</div>
-            <div>Signee: Academic Director Registry</div>
-          </div>
-          
-          <script>
-            window.onload = function() {
-              window.print();
-            }
-          </script>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
+  // Print logic using unified utility
+  const triggerPDFExport = (title: string) => {
+    generateComprehensiveReport(title, assessments, submissions, {
+      userRole: "student",
+      targetUserId: "student-1"
+    });
   };
 
   return (
@@ -274,6 +165,8 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
               { id: "dashboard", label: "Dashboard", icon: BookOpen },
               { id: "assessments", label: "My Assessments", icon: FileText },
               { id: "results", label: "My Results", icon: Award },
+              { id: "growth", label: "Growth Journey", icon: TrendingUp },
+              { id: "reports", label: "Strategic Reports", icon: BarChart2 },
               { id: "practice", label: "AI Practice", icon: Sparkles },
               { id: "profile", label: "Profile", icon: User },
             ].map((menu) => {
@@ -504,12 +397,10 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
               <div className="flex flex-col gap-8">
                 
                 {/* Dashboard top header */}
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h1 className="text-2xl font-black text-gray-900 leading-tight uppercase tracking-wide">Student OS Hub</h1>
-                    <p className="text-xs text-gray-400 font-semibold mt-1">Welcome back, {studentProf?.name} &bull; Apex Academy Group</p>
-                  </div>
-                </div>
+                <PortalHeader 
+                  title="Student OS Hub" 
+                  subtitle={`Welcome back, ${studentProf?.name} • Apex Academy Group`}
+                />
 
                 {/* Overview Cards Row */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -527,8 +418,33 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
                   ))}
                 </div>
 
+                {/* AI Recommendation Engine Cards */}
+                <div className="bg-gradient-to-r from-[#0052FF]/5 to-purple-500/5 border border-[#0052FF]/10 p-6 rounded-3xl flex flex-col gap-4">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-[#0052FF]" />
+                    <h3 className="text-sm font-black uppercase tracking-widest text-[#0052FF]">AI Learning Recommendations</h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="bg-white p-4 rounded-2xl shadow-sm border border-[#0052FF]/10 flex flex-col gap-3">
+                      <span className="text-[10px] uppercase font-black tracking-widest text-emerald-600 bg-emerald-50 self-start px-2 py-0.5 rounded">Revision Suggested</span>
+                      <p className="text-xs font-bold text-gray-900 leading-relaxed">Review "Optics" before the upcoming mid-term. You scored 65% in the last practice.</p>
+                      <button className="text-[10px] uppercase font-bold text-[#0052FF] self-start hover:underline">Start Revision Session →</button>
+                    </div>
+                    <div className="bg-white p-4 rounded-2xl shadow-sm border border-[#0052FF]/10 flex flex-col gap-3">
+                      <span className="text-[10px] uppercase font-black tracking-widest text-amber-600 bg-amber-50 self-start px-2 py-0.5 rounded">Practice Recommended</span>
+                      <p className="text-xs font-bold text-gray-900 leading-relaxed">Algebra quadratic equations show a 12% accuracy drop. A 10-question practice set is ready.</p>
+                      <button onClick={() => setActiveMenu("practice")} className="text-[10px] uppercase font-bold text-[#0052FF] self-start hover:underline">Generate Practice Set →</button>
+                    </div>
+                    <div className="bg-white p-4 rounded-2xl shadow-sm border border-[#0052FF]/10 flex flex-col gap-3">
+                      <span className="text-[10px] uppercase font-black tracking-widest text-purple-600 bg-purple-50 self-start px-2 py-0.5 rounded">Learning Focus</span>
+                      <p className="text-xs font-bold text-gray-900 leading-relaxed">Your Geometry mastery is high. Try tackling "Advanced Coordinate Geometry" to stay ahead.</p>
+                      <button className="text-[10px] uppercase font-bold text-[#0052FF] self-start hover:underline">View Advanced Topics →</button>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Analytics visual panels & Weak Areas */}
-                <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-8 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                   
                   {/* Performance Summary Line Charts */}
                   <div className="bg-white border border-gray-150 p-5 rounded-3xl shadow-sm flex flex-col justify-between h-[380px]">
@@ -619,11 +535,64 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
                     </button>
                   </div>
 
+                  {/* Predictive Trajectory Panel */}
+                  <div className="bg-white border border-gray-150 p-5 rounded-3xl shadow-sm flex flex-col justify-between min-h-[380px]">
+                    <div>
+                      <h4 className="text-xs font-black uppercase text-gray-400 mb-1">Predictive Trajectory</h4>
+                      <p className="text-[10px] text-gray-500 font-semibold">AI forecasted growth engine</p>
+                    </div>
+
+                    <div className="flex flex-col gap-5 mt-6">
+                      <div className="bg-[#0052FF]/5 border border-[#0052FF]/20 p-4 rounded-2xl flex flex-col gap-2">
+                        <span className="text-[9px] uppercase font-black text-[#0052FF]">End of Term Projection</span>
+                        <div className="flex items-end gap-2">
+                          <strong className="text-3xl font-black text-gray-900 leading-none block">88.5%</strong>
+                          <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-1 mb-1"><TrendingUp className="w-3 h-3" /> +4.0%</span>
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-col gap-3 mt-1">
+                        <span className="text-[10px] uppercase font-black text-gray-900 block border-b border-gray-100 pb-2">Standardized Readiness</span>
+                        
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex justify-between items-center text-[9px] font-black uppercase text-gray-500">
+                            <span>JEE Main</span>
+                            <span className="text-[#0052FF]">82% Match</span>
+                          </div>
+                          <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                            <div className="bg-[#0052FF] h-2 rounded-full" style={{ width: "82%" }}></div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5 mt-1.5">
+                          <div className="flex justify-between items-center text-[9px] font-black uppercase text-gray-500">
+                            <span>NEET Standard</span>
+                            <span className="text-amber-500">64% Match</span>
+                          </div>
+                          <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                            <div className="bg-amber-500 h-2 rounded-full" style={{ width: "64%" }}></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-150 mt-5">
+                      <p className="text-[10.5px] text-gray-600 font-bold leading-relaxed italic">
+                        "Your trajectory is high. However, to maintain JEE readiness, focus on current Algebra gaps via AI Practice."
+                      </p>
+                    </div>
+                  </div>
+
                 </div>
               </div>
             )}
 
-            {/* 2. MY ASSESSMENTS VIEW */}
+            {/* 2. PRACTICE VIEW */}
+            {activeMenu === "practice" && (
+              <AIPracticeView />
+            )}
+
+            {/* 3. MY ASSESSMENTS VIEW */}
             {activeMenu === "assessments" && (
               <div className="flex flex-col gap-6">
                 <div>
@@ -679,7 +648,7 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
                   </div>
                   
                   <button 
-                    onClick={() => triggerPDFExport("AIOS Student Progress Report", "pdf-student-report")}
+                    onClick={() => triggerPDFExport("AIOS Student Progress Report")}
                     className="flex items-center gap-2 bg-[#0052FF] hover:bg-[#0040D0] text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -918,7 +887,152 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
               </div>
             )}
 
-            {/* 5. PROFILE VIEW */}
+            {/* 5. REPORTS */}
+            {activeMenu === "reports" && !selectedReport && (
+              <ReportCenter 
+                role="student"
+                title="Student Intelligence Center"
+                subtitle="View and download your official academic performance briefs"
+                reports={assessments.filter(a => a.status !== "Draft").map((a) => ({
+                  id: a.id,
+                  name: a.title,
+                  date: new Date(a.dateAssigned).toLocaleDateString(),
+                  author: "System Engine",
+                  type: "academic" as const,
+                  status: "ready" as const
+                }))}
+                onPreview={(id) => setSelectedReport(id)}
+                onDownload={(_id) => triggerPDFExport("Student Evaluation Report")}
+              />
+            )}
+
+            {activeMenu === "reports" && selectedReport && (
+              <div className="flex flex-col gap-6">
+                <div className="flex items-center justify-between mb-2">
+                  <button onClick={() => setSelectedReport(null)} className="text-gray-500 hover:text-gray-900 text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors">
+                    &larr; Back to Report Center
+                  </button>
+                  <button onClick={() => triggerPDFExport("Student Evaluation Report")} className="bg-[#0052FF] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#0040D0] transition-colors cursor-pointer flex items-center gap-2 shadow-sm">
+                    <Printer className="w-3.5 h-3.5" />
+                    Export PDF
+                  </button>
+                </div>
+                
+                <div className="bg-white border border-gray-200 p-8 rounded-3xl shadow-sm">
+                  <div className="border-b-2 border-[#0052FF] pb-4 mb-8 flex justify-between items-end">
+                    <div>
+                      <h1 className="text-2xl font-black text-gray-900 uppercase tracking-wide">Academic Intelligence Report</h1>
+                      <p className="text-xs font-bold text-gray-400 mt-1 uppercase">Performance & Growth Analysis</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="bg-[#0052FF]/10 text-[#0052FF] px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider mb-1 inline-block">Student Profile</div>
+                      <div className="text-sm font-black text-gray-900">{studentProf?.name} ({studentProf?.rollNumber})</div>
+                      <div className="text-[10px] font-bold text-gray-500">{studentProf?.classSection}</div>
+                    </div>
+                  </div>
+
+                  {/* KPI GRID */}
+                  <div className="grid grid-cols-4 gap-4 mb-8">
+                    {[
+                      { label: "Overall Score", value: "84%", color: "text-emerald-500" },
+                      { label: "Mastery Rate", value: "78%", color: "text-gray-900" },
+                      { label: "Assessments", value: "12", color: "text-gray-900" },
+                      { label: "Growth", value: "+4.2%", color: "text-emerald-500" }
+                    ].map((k, i) => (
+                      <div key={i} className="bg-gray-50 border border-gray-100 p-4 rounded-xl">
+                        <div className="text-[9px] uppercase font-black text-gray-400 tracking-wider mb-1">{k.label}</div>
+                        <div className={`text-2xl font-black ${k.color}`}>{k.value}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-8">
+                    <div className="col-span-2 flex flex-col gap-8">
+                      {/* Subject Bars */}
+                      <div>
+                        <h3 className="text-[11px] font-black text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#0052FF] rounded-sm"></div>Subject Performance</h3>
+                        <div className="flex flex-col gap-4">
+                          {[
+                            { s: "Mathematics", v: 85 },
+                            { s: "Science", v: 92 },
+                            { s: "English", v: 78 },
+                            { s: "Social Science", v: 65 }
+                          ].map((sub, i) => (
+                            <div key={i} className="flex items-center gap-4">
+                              <div className="w-24 text-[10px] font-bold text-gray-700 uppercase">{sub.s}</div>
+                              <div className="flex-1 bg-gray-100 h-2.5 rounded-full overflow-hidden">
+                                <div className={`h-full rounded-full ${sub.v > 80 ? 'bg-emerald-500' : sub.v > 70 ? 'bg-[#0052FF]' : 'bg-amber-500'}`} style={{ width: `${sub.v}%` }}></div>
+                              </div>
+                              <div className="w-8 text-right text-[10px] font-black">{sub.v}%</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Trend Graph */}
+                      <div>
+                        <h3 className="text-[11px] font-black text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#0052FF] rounded-sm"></div>Assessment History</h3>
+                        <div className="h-48 w-full border border-gray-100 rounded-xl p-4 bg-gray-50/50">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={[ {name:'W1', score:65}, {name:'W2', score:68}, {name:'W3', score:75}, {name:'W4', score:72}, {name:'W5', score:80}, {name:'W6', score:84} ]}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
+                              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#9CA3AF', fontWeight: 700}} dy={10} />
+                              <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#9CA3AF', fontWeight: 700}} dx={-10} domain={[40, 100]} />
+                              <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }} />
+                              <Line type="monotone" dataKey="score" stroke="#10B981" strokeWidth={3} dot={{r: 4, strokeWidth: 2, fill: '#fff'}} activeDot={{r: 6}} />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-8">
+                      {/* Radar */}
+                      <div className="bg-gray-50 border border-gray-100 p-4 rounded-xl">
+                        <h3 className="text-[10px] font-black text-gray-900 uppercase tracking-wider mb-2 text-center">Topic Mastery</h3>
+                        <div className="h-48 w-full">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <RadarChart cx="50%" cy="50%" outerRadius="70%" data={[
+                              { topic: 'Math', A: 85, fullMark: 100 },
+                              { topic: 'Physics', A: 70, fullMark: 100 },
+                              { topic: 'Chem', A: 75, fullMark: 100 },
+                              { topic: 'Bio', A: 95, fullMark: 100 },
+                              { topic: 'Lit', A: 88, fullMark: 100 }
+                            ]}>
+                              <PolarGrid stroke="#E5E7EB" />
+                              <PolarAngleAxis dataKey="topic" tick={{fill: '#6B7280', fontSize: 9, fontWeight: 800}} />
+                              <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                              <Radar name="Student" dataKey="A" stroke="#0052FF" fill="#0052FF" fillOpacity={0.2} />
+                            </RadarChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+
+                      {/* AI Insights */}
+                      <div className="bg-blue-50/50 border border-blue-100 p-5 rounded-xl flex-1 flex flex-col">
+                        <h3 className="text-[11px] font-black text-[#0052FF] uppercase tracking-wider mb-4 flex items-center gap-2"><Sparkles className="w-3.5 h-3.5" /> AI Insights</h3>
+                        <div className="flex flex-col gap-3">
+                          <div>
+                            <div className="text-[9px] uppercase font-black text-emerald-600 mb-1 tracking-wider">Strengths</div>
+                            <p className="text-[11px] text-gray-700 font-semibold leading-relaxed">Exceptional understanding of Cellular Biology. Consistent improvement in Literature.</p>
+                          </div>
+                          <div>
+                            <div className="text-[9px] uppercase font-black text-red-500 mb-1 tracking-wider">Weaknesses</div>
+                            <p className="text-[11px] text-gray-700 font-semibold leading-relaxed">Struggling with advanced algebraic factoring and historical context questions.</p>
+                          </div>
+                          <div className="mt-auto pt-3 border-t border-blue-200">
+                            <div className="text-[9px] uppercase font-black text-blue-700 mb-1 tracking-wider">Recommendations</div>
+                            <p className="text-[11px] text-gray-700 font-bold leading-relaxed">Prioritize Algebra Chapter 3 practice modules. Review Modern History timelines.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 6. PROFILE VIEW */}
             {activeMenu === "profile" && (
               <div className="flex flex-col gap-6">
                 <div>
@@ -1043,6 +1157,62 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
                     )}
                   </div>
 
+                </div>
+              </div>
+            )}
+
+            {/* 6. STUDENT GROWTH JOURNEY VIEW */}
+            {activeMenu === "growth" && (
+              <div className="flex flex-col gap-8">
+                <PortalHeader 
+                  title="Growth Journey" 
+                  subtitle="Track your academic milestones and progress over time"
+                />
+
+                <div className="bg-white border border-gray-150 p-8 rounded-3xl shadow-sm relative">
+                  <div className="absolute left-[54px] top-10 bottom-10 w-0.5 bg-gray-100"></div>
+                  
+                  <div className="flex flex-col gap-8">
+                    {/* Milestone 1 */}
+                    <div className="flex gap-6 relative z-10">
+                      <div className="w-5 h-5 rounded-full bg-emerald-500 border-4 border-white shadow-sm shrink-0 mt-1"></div>
+                      <div className="bg-emerald-50/50 border border-emerald-100 p-5 rounded-2xl flex-1">
+                        <span className="text-[10px] uppercase font-black tracking-widest text-emerald-600 block mb-1">Today</span>
+                        <h3 className="text-sm font-bold text-gray-900">Geometry Mastery Reached 92%</h3>
+                        <p className="text-[11px] text-gray-500 font-semibold mt-1">Consistently scored above 90% in 3 consecutive assessments.</p>
+                      </div>
+                    </div>
+
+                    {/* Milestone 2 */}
+                    <div className="flex gap-6 relative z-10">
+                      <div className="w-5 h-5 rounded-full bg-[#0052FF] border-4 border-white shadow-sm shrink-0 mt-1"></div>
+                      <div className="bg-[#0052FF]/5 border border-[#0052FF]/10 p-5 rounded-2xl flex-1">
+                        <span className="text-[10px] uppercase font-black tracking-widest text-[#0052FF] block mb-1">Last Week</span>
+                        <h3 className="text-sm font-bold text-gray-900">Completed 5 Remedial Sessions</h3>
+                        <p className="text-[11px] text-gray-500 font-semibold mt-1">Tackled weak spots in Optics and improved accuracy by 14%.</p>
+                      </div>
+                    </div>
+
+                    {/* Milestone 3 */}
+                    <div className="flex gap-6 relative z-10">
+                      <div className="w-5 h-5 rounded-full bg-amber-500 border-4 border-white shadow-sm shrink-0 mt-1"></div>
+                      <div className="bg-amber-50/50 border border-amber-100 p-5 rounded-2xl flex-1">
+                        <span className="text-[10px] uppercase font-black tracking-widest text-amber-600 block mb-1">2 Weeks Ago</span>
+                        <h3 className="text-sm font-bold text-gray-900">Struggled with Algebra Quadratic</h3>
+                        <p className="text-[11px] text-gray-500 font-semibold mt-1">Accuracy dropped below 50%. AIOS flagged this as a weak area.</p>
+                      </div>
+                    </div>
+
+                    {/* Milestone 4 */}
+                    <div className="flex gap-6 relative z-10">
+                      <div className="w-5 h-5 rounded-full bg-gray-300 border-4 border-white shadow-sm shrink-0 mt-1"></div>
+                      <div className="bg-gray-50 border border-gray-100 p-5 rounded-2xl flex-1">
+                        <span className="text-[10px] uppercase font-black tracking-widest text-gray-500 block mb-1">Last Month</span>
+                        <h3 className="text-sm font-bold text-gray-900">Onboarded to AIOS</h3>
+                        <p className="text-[11px] text-gray-500 font-semibold mt-1">Baseline evaluation established.</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

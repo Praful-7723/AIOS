@@ -33,11 +33,12 @@ import PrincipalPortal from "./components/portal/PrincipalPortal";
 import ManagementPortal from "./components/portal/ManagementPortal";
 
 // Custom Sub-components
-import FloatingHero from "./components/FloatingHero";
 import WorkflowVisual from "./components/WorkflowVisual";
 import AnalyticsShowcase from "./components/AnalyticsShowcase";
 import ReportPDFPreview from "./components/ReportPDFPreview";
 import AIQuestionGen from "./components/AIQuestionGen";
+import CopilotWidget from "./components/portal/CopilotWidget";
+import CommandPalette from "./components/portal/CommandPalette";
 
 function MainApp() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -345,10 +346,16 @@ function MainApp() {
   };
 
   if (viewMode === "dashboard") {
-    if (userRole === "student") return <StudentPortal onLogout={() => setViewMode("landing")} />;
-    if (userRole === "teacher") return <TeacherPortal onLogout={() => setViewMode("landing")} />;
-    if (userRole === "principal") return <PrincipalPortal onLogout={() => setViewMode("landing")} />;
-    if (userRole === "management") return <ManagementPortal onLogout={() => setViewMode("landing")} />;
+    return (
+      <>
+        {userRole === "student" && <StudentPortal onLogout={() => setViewMode("landing")} />}
+        {userRole === "teacher" && <TeacherPortal onLogout={() => setViewMode("landing")} />}
+        {userRole === "principal" && <PrincipalPortal onLogout={() => setViewMode("landing")} />}
+        {userRole === "management" && <ManagementPortal onLogout={() => setViewMode("landing")} />}
+        <CopilotWidget />
+        <CommandPalette />
+      </>
+    );
   }
 
   if (viewMode === "login") {
@@ -666,27 +673,25 @@ function MainApp() {
         </div>
 
         {/* Hero Content layout */}
-        <div className="w-full max-w-[1440px] mx-auto px-6 md:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] items-center gap-12 relative z-10 flex-1 my-auto">
+        <div className="w-full max-w-[1440px] mx-auto px-6 md:px-12 lg:px-20 flex flex-col items-center justify-center text-center relative z-10 flex-1 my-auto pt-20 pb-20">
           
-          {/* Left Text Column */}
+          {/* Main Text Area */}
           <motion.div 
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="flex flex-col items-start text-left"
+            className="flex flex-col items-center text-center max-w-[800px] mx-auto"
           >
             <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.2em] text-[#0052FF] mb-4 bg-[#0052FF]/10 px-3 py-1 rounded-full border border-[#0052FF]/20 shadow-sm animate-pulse">
               Academic Intelligence OS
             </span>
 
-            <h1 className="hero-headline text-gray-900 mb-6">
-              Transform Academic Data<br className="hidden sm:block" />
-              Into Measurable<br className="hidden sm:block" />
-              Student Growth.
+            <h1 className="hero-headline text-gray-900 mb-6" style={{ fontSize: '5rem', lineHeight: '1' }}>
+              Academic Intelligence.
             </h1>
 
-            <p className="text-sm sm:text-base text-gray-500 max-w-[500px] leading-relaxed mb-8 font-medium">
-              AIOS helps schools create assessments, analyze performance, identify learning gaps, and generate personalized improvement plans using AI.
+            <p className="text-base sm:text-lg text-gray-500 max-w-[600px] leading-relaxed mb-10 font-medium">
+              Transform assessments into actionable insights.
             </p>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto">
@@ -720,15 +725,7 @@ function MainApp() {
 
           </motion.div>
 
-          {/* Right 3D Dashboard Mockups */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
-            className="w-full"
-          >
-            <FloatingHero />
-          </motion.div>
+
 
         </div>
 
