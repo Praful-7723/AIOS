@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Sparkles, ArrowRight, BrainCircuit, CheckCircle, XCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { useDatabase } from "../../context/DatabaseContext";
+import { LiquidButton, MetalButton } from "../ui/button";
 
 export default function AIPracticeView() {
   const { getStudentWeakTopics } = useDatabase();
@@ -59,17 +60,18 @@ export default function AIPracticeView() {
           <h2 className="text-3xl font-black text-gray-900 uppercase">Practice Complete!</h2>
           <p className="text-gray-500 font-semibold mt-2">You earned <strong className="text-[#0052FF]">{sessionScore} XP</strong> for mastering {activeTopic}.</p>
         </div>
-        <button 
+        <MetalButton 
           onClick={() => {
             setPracticeActive(false);
             setIsCompleted(false);
             setCurrentCardIndex(0);
             setSessionScore(0);
           }}
-          className="bg-[#0052FF] text-white font-bold py-3 px-8 rounded-xl hover:bg-[#0040D0] transition-colors shadow-lg"
+          variant="primary"
+          className="font-bold py-3 px-8 text-xs uppercase tracking-wider h-11"
         >
           Return to Configurator
-        </button>
+        </MetalButton>
       </motion.div>
     );
   }
@@ -108,19 +110,22 @@ export default function AIPracticeView() {
         </div>
 
         {isFlipped && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-4 w-full">
-            <button 
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-4 w-full items-center">
+            <LiquidButton 
               onClick={(e) => { e.stopPropagation(); handleNext(false); }}
-              className="flex-1 bg-white border border-gray-200 hover:border-red-500 hover:text-red-600 text-gray-600 font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-sm"
+              variant="destructive"
+              size="lg"
+              className="flex-1 text-xs font-bold"
             >
               <XCircle className="w-5 h-5" /> Need Review
-            </button>
-            <button 
+            </LiquidButton>
+            <MetalButton 
               onClick={(e) => { e.stopPropagation(); handleNext(true); }}
-              className="flex-1 bg-white border border-gray-200 hover:border-emerald-500 hover:text-emerald-600 text-gray-600 font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-sm"
+              variant="success"
+              className="flex-1 font-bold h-12 uppercase tracking-wider text-xs"
             >
               <CheckCircle className="w-5 h-5" /> Got It! (+100 XP)
-            </button>
+            </MetalButton>
           </motion.div>
         )}
       </div>
@@ -159,12 +164,13 @@ export default function AIPracticeView() {
               <span className="text-[10px] font-black uppercase text-gray-400">Generated Payload</span>
               <strong className="text-gray-900 text-sm">15 Smart Flashcards</strong>
             </div>
-            <button 
+            <MetalButton 
               onClick={() => setPracticeActive(true)}
-              className="bg-[#0052FF] hover:bg-[#0040D0] text-white px-8 py-3.5 rounded-2xl font-bold flex items-center gap-2 shadow-lg shadow-[#0052FF]/20 transition-all hover:scale-105"
+              variant="primary"
+              className="font-bold h-11 text-xs uppercase tracking-wider"
             >
               <Sparkles className="w-4 h-4" /> Start AI Session <ArrowRight className="w-4 h-4 ml-1" />
-            </button>
+            </MetalButton>
           </div>
         </div>
 

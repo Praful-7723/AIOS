@@ -91,7 +91,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 bg-white/10 rounded-full flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-[#0052FF]" />
+                <Sparkles className="w-4 h-4 text-[#be123c]" />
               </div>
               <span className="text-sm font-black tracking-widest uppercase">AIOS Portal</span>
             </div>
@@ -104,11 +104,11 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
           <nav className="flex flex-col gap-1">
             {[
               { id: "dashboard", label: "Executive Dashboard", icon: Users },
-              { id: "onboarding", label: "School Setup Wizard", icon: PlusCircle },
-              { id: "velocity", label: "Learning Velocity", icon: TrendingUp },
-              { id: "weak-topics", label: "Weak Topic Intel", icon: Target },
-              { id: "health", label: "Academic Health", icon: Activity },
-              { id: "timeline", label: "Activity Timeline", icon: Clock },
+              { id: "onboarding", label: "Regional Cluster Provisioning", icon: PlusCircle },
+              { id: "velocity", label: "Comparative Performance Velocity", icon: TrendingUp },
+              { id: "weak-topics", label: "Board Deficit Analytics", icon: Target },
+              { id: "health", label: "Campus Health Metrics", icon: Activity },
+              { id: "timeline", label: "District Audit Log", icon: Clock },
               { id: "intelligence", label: "AI Insights Center", icon: Layers },
               { id: "comparative", label: "Comparative Analytics", icon: TrendingUp },
               { id: "reports", label: "Strategic Reports", icon: BarChart2 },
@@ -122,7 +122,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                   onClick={() => { setActiveMenu(menu.id as any); setSelectedReport(null); }}
                   className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                     isActive 
-                      ? "bg-[#0052FF] text-white shadow-md" 
+                      ? "bg-[#be123c] text-white shadow-md" 
                       : "text-gray-400 hover:text-white hover:bg-white/5"
                   }`}
                 >
@@ -137,7 +137,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
         {/* User profile widget */}
         <div className="flex flex-col gap-3 border-t border-white/5 pt-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-[#0052FF]/10 border border-[#0052FF]/30 rounded-full flex items-center justify-center text-xs font-black text-[#0052FF]">
+            <div className="w-9 h-9 bg-[#be123c]/10 border border-[#be123c]/30 rounded-full flex items-center justify-center text-xs font-black text-[#be123c]">
               AB
             </div>
             <div className="flex flex-col">
@@ -175,7 +175,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                 { lbl: "Total Students Mapped", val: "185 pupils", detail: "Active standard cohorts", color: "text-gray-900" },
                 { lbl: "Total Teacher Registry", val: "12 Educators", detail: "SSO Active Synced", color: "text-gray-900" },
                 { lbl: "Global Academic performance", val: `${overallAvg}%`, detail: "Multi-school average", color: "text-emerald-600" },
-                { lbl: "YoY growth scale", val: managementProf?.overallRating || "+0.0%", detail: "Assessment metrics", color: "text-[#0052FF]" }
+                { lbl: "YoY growth scale", val: managementProf?.overallRating || "+0.0%", detail: "Assessment metrics", color: "text-[#be123c]" }
               ].map((card, idx) => (
                 <div key={idx} className="bg-white border border-gray-150 p-5 rounded-2xl shadow-sm">
                   <span className="text-[9px] uppercase font-bold text-gray-400 block tracking-wider mb-2">{card.lbl}</span>
@@ -187,7 +187,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
 
             {/* Strategic brief card */}
             <div className="bg-white border border-gray-150 p-5 rounded-3xl shadow-sm flex flex-col gap-3 text-left">
-              <span className="text-[10px] uppercase font-black tracking-widest text-[#0052FF] block">Oversight recommendations summary</span>
+              <span className="text-[10px] uppercase font-black tracking-widest text-[#be123c] block">Oversight recommendations summary</span>
               <div className="border-l-4 border-gray-900 pl-4 py-2 bg-gray-900/5 rounded-r-xl">
                 <p className="text-[11.5px] leading-relaxed text-gray-600 font-semibold">
                   "Longitudinal analytics trace massive institution efficiency increments due to AIOS deployment. Faculty assessment compilation prep labor has dropped by 80%, corresponding to 10+ saved educator prep hours class-wide."
@@ -222,7 +222,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                         <td className="p-4 text-[11px] font-extrabold uppercase text-gray-900">{dept.name}</td>
                         <td className="p-4 text-[11px] text-gray-600">{dept.students} Pupils</td>
                         <td className="p-4 text-[11px] text-gray-600">{dept.trend}</td>
-                        <td className="p-4 text-[11px] font-black text-[#0052FF]">{dept.avg}% Mastery</td>
+                        <td className="p-4 text-[11px] font-black text-[#be123c]">{dept.avg}% Mastery</td>
                       </tr>
                     ))}
                   </tbody>
@@ -253,10 +253,10 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                     <div key={idx} className="flex flex-col gap-1">
                       <div className="flex justify-between items-center text-[10.5px] font-bold text-gray-700">
                         <span>{item.term}</span>
-                        <span className="text-[#0052FF]">{item.avg}% ({item.activeExams} Exams)</span>
+                        <span className="text-[#be123c]">{item.avg}% ({item.activeExams} Exams)</span>
                       </div>
                       <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#0052FF]" style={{ width: `${item.avg}%` }} />
+                        <div className="h-full bg-[#be123c]" style={{ width: `${item.avg}%` }} />
                       </div>
                     </div>
                   ))}
@@ -274,7 +274,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                     <line x1="0" y1="10" x2="100" y2="10" stroke="#F1F5F9" strokeWidth="0.5" />
                     <line x1="0" y1="20" x2="100" y2="20" stroke="#F1F5F9" strokeWidth="0.5" />
                     <line x1="0" y1="35" x2="100" y2="35" stroke="#F1F5F9" strokeWidth="0.5" />
-                    <path d="M 5,38 L 45,28 L 95,8" fill="none" stroke="#0052FF" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M 5,38 L 45,28 L 95,8" fill="none" stroke="#be123c" strokeWidth="2" strokeLinecap="round" />
                     <text x="5" y="44" fontSize="3" fontWeight="bold" textAnchor="middle" fill="#9CA3AF">2024-25</text>
                     <text x="45" y="44" fontSize="3" fontWeight="bold" textAnchor="middle" fill="#9CA3AF">2025-26</text>
                     <text x="95" y="44" fontSize="3" fontWeight="bold" textAnchor="middle" fill="#9CA3AF">2026-27</text>
@@ -292,16 +292,6 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
             role="management"
             title="Board Strategic Reports"
             subtitle="Review, preview, and download institutional growth briefings"
-            reports={assessments.filter(a => a.status !== "Draft").map((a) => ({
-              id: a.id,
-              name: a.title,
-              date: new Date(a.dateAssigned).toLocaleDateString(),
-              author: "System Engine",
-              type: "academic" as const,
-              status: "ready" as const
-            }))}
-            onPreview={(id) => setSelectedReport(id)}
-            onDownload={(_id) => triggerPDFExport("AIOS Executive Board Report")}
           />
         )}
 
@@ -311,7 +301,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
               <button onClick={() => setSelectedReport(null)} className="text-gray-500 hover:text-gray-900 text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors">
                 &larr; Back to Report Center
               </button>
-              <button onClick={() => triggerPDFExport("AIOS Executive Board Report")} className="bg-[#0052FF] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#0040D0] transition-colors cursor-pointer flex items-center gap-2 shadow-sm">
+              <button onClick={() => triggerPDFExport("AIOS Executive Board Report")} className="bg-[#be123c] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#9f1239] transition-colors cursor-pointer flex items-center gap-2 shadow-sm">
                 <Printer className="w-3.5 h-3.5" />
                 Export PDF
               </button>
@@ -404,7 +394,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                         <ResponsiveContainer width="100%" height="100%">
                           <PieChart>
                             <Pie data={[ {name: 'Optimal', value: 85}, {name: 'Warning', value: 15} ]} cx="50%" cy="50%" innerRadius={35} outerRadius={50} paddingAngle={0} dataKey="value" stroke="none">
-                              <Cell fill="#0052FF" />
+                              <Cell fill="#be123c" />
                               <Cell fill="#F3F4F6" />
                             </Pie>
                           </PieChart>
@@ -437,7 +427,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                         </ul>
                       </div>
                       <div className="mt-auto pt-5 border-t border-gray-800">
-                        <div className="text-[9px] uppercase font-black text-blue-400 mb-1.5 tracking-wider">Recommendations</div>
+                        <div className="text-[9px] uppercase font-black text-rose-400 mb-1.5 tracking-wider">Recommendations</div>
                         <p className="text-[11px] text-gray-300 font-medium leading-relaxed">Transfer successful STEM curriculum methodologies from Apex International to Apex East Valley. Invest in specialized physics training workshops for district educators. Consider expanding the advanced mathematics program.</p>
                       </div>
                     </div>
@@ -461,9 +451,9 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                 { title: "Mathematics Intervention required", desc: "Grade 7 and 8 Algebra scores fall below target board thresholds (61%). Suggest launching dynamic diagnostic recover blocks immediately.", icon: Sparkles },
                 { title: "Science Performance curves excel", desc: "Physics and Chemistry performance exceeds expectation across all sections. Suggest syncing board competencies keys to next term syllabus plans.", icon: CheckCircle }
               ].map((rec, i) => (
-                <div key={i} className="p-5 border border-[#0052FF]/20 bg-[#0052FF]/5 rounded-3xl flex flex-col gap-3 justify-between">
+                <div key={i} className="p-5 border border-[#be123c]/20 bg-[#be123c]/5 rounded-3xl flex flex-col gap-3 justify-between">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#0052FF] shrink-0" />
+                    <Sparkles className="w-4 h-4 text-[#be123c] shrink-0" />
                     <strong className="text-xs font-black text-gray-900 uppercase">{rec.title}</strong>
                   </div>
                   <p className="text-[11px] leading-relaxed text-gray-600 font-semibold">{rec.desc}</p>
@@ -485,7 +475,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
               
               {/* Photo Card */}
               <div className="bg-white border border-gray-150 p-6 rounded-3xl shadow-sm text-center flex flex-col items-center gap-4">
-                <div className="w-20 h-20 rounded-full bg-[#0052FF]/10 border border-[#0052FF]/20 flex items-center justify-center text-xl font-black text-[#0052FF]">
+                <div className="w-20 h-20 rounded-full bg-[#be123c]/10 border border-[#be123c]/20 flex items-center justify-center text-xl font-black text-[#be123c]">
                   AB
                 </div>
                 <div>
@@ -496,7 +486,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                 <div className="w-full border-t border-gray-100 pt-4 text-left flex flex-col gap-2">
                   <div className="flex justify-between items-center text-[10.5px]">
                     <span className="text-gray-400 font-bold uppercase">System Auth Role:</span>
-                    <span className="font-extrabold text-[#0052FF] uppercase">Management</span>
+                    <span className="font-extrabold text-[#be123c] uppercase">Management</span>
                   </div>
                   <div className="flex justify-between items-center text-[10.5px]">
                     <span className="text-gray-400 font-bold uppercase">Login Email:</span>
@@ -512,7 +502,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                   {!editMode && (
                     <button 
                       onClick={() => setEditMode(true)}
-                      className="flex items-center gap-1 text-[#0052FF] font-bold text-xs cursor-pointer hover:underline"
+                      className="flex items-center gap-1 text-[#be123c] font-bold text-xs cursor-pointer hover:underline"
                     >
                       <Edit className="w-3.5 h-3.5" />
                       <span>Edit</span>
@@ -530,7 +520,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                           required
                           value={profileForm.name}
                           onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
-                          className="p-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#0052FF] text-xs font-bold bg-[#FFFFFF]/50"
+                          className="p-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#be123c] text-xs font-bold bg-[#FFFFFF]/50"
                         />
                       </div>
                       <div className="flex flex-col gap-1.5">
@@ -540,7 +530,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                           required
                           value={profileForm.institution}
                           onChange={(e) => setProfileForm({...profileForm, institution: e.target.value})}
-                          className="p-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#0052FF] text-xs font-bold bg-[#FFFFFF]/50"
+                          className="p-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#be123c] text-xs font-bold bg-[#FFFFFF]/50"
                         />
                       </div>
                     </div>
@@ -555,7 +545,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                       </button>
                       <button 
                         type="submit"
-                        className="bg-[#0052FF] hover:bg-[#0040D0] text-white font-bold px-5 py-2.5 rounded-xl text-xs transition-colors cursor-pointer shadow-sm"
+                        className="bg-[#be123c] hover:bg-[#9f1239] text-white font-bold px-5 py-2.5 rounded-xl text-xs transition-colors cursor-pointer shadow-sm"
                       >
                         Save Settings
                       </button>
@@ -573,7 +563,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                     </div>
                     <div>
                       <span className="text-[9px] uppercase font-bold text-gray-400 block mb-0.5">Database Auth</span>
-                      <strong className="text-sm font-black text-[#0052FF]">Granted (Global Board level)</strong>
+                      <strong className="text-sm font-black text-[#be123c]">Granted (Global Board level)</strong>
                     </div>
                   </div>
                 )}
@@ -586,11 +576,11 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
         {/* SCHOOL SETUP WIZARD */}
         {activeMenu === "onboarding" && (
           <div className="flex flex-col gap-8">
-            <PortalHeader title="School Onboarding Wizard" subtitle="Configure a new school unit in 5 easy steps" />
+            <PortalHeader title="Regional Cluster Provisioner" subtitle="Configure a new regional campus cluster in 5 easy steps" />
             <div className="bg-white border border-gray-150 p-8 rounded-3xl shadow-sm">
               <div className="flex items-center justify-between mb-8 relative">
                 <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-gray-100 -z-10"></div>
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1/3 h-1 bg-[#0052FF] -z-10"></div>
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1/3 h-1 bg-[#be123c] -z-10"></div>
                 
                 {[
                   { step: 1, name: "Institution", active: false, done: true },
@@ -600,10 +590,10 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                   { step: 5, name: "Go Live", active: false, done: false },
                 ].map((s, idx) => (
                   <div key={idx} className="flex flex-col items-center gap-2 bg-white px-2">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-sm border-2 ${s.done ? 'bg-[#0052FF] border-[#0052FF] text-white' : s.active ? 'border-[#0052FF] text-[#0052FF] bg-white' : 'border-gray-200 text-gray-400 bg-gray-50'}`}>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-sm border-2 ${s.done ? 'bg-[#be123c] border-[#be123c] text-white' : s.active ? 'border-[#be123c] text-[#be123c] bg-white' : 'border-gray-200 text-gray-400 bg-gray-50'}`}>
                       {s.done ? <CheckCircle className="w-5 h-5" /> : s.step}
                     </div>
-                    <span className={`text-[10px] font-bold uppercase tracking-wider ${s.active ? 'text-[#0052FF]' : s.done ? 'text-gray-900' : 'text-gray-400'}`}>{s.name}</span>
+                    <span className={`text-[10px] font-bold uppercase tracking-wider ${s.active ? 'text-[#be123c]' : s.done ? 'text-gray-900' : 'text-gray-400'}`}>{s.name}</span>
                   </div>
                 ))}
               </div>
@@ -611,7 +601,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
               <div className="border border-gray-100 rounded-2xl p-6 bg-gray-50/50">
                 <h3 className="text-sm font-black text-gray-900 uppercase tracking-wide mb-4">Step 2: Define Curriculum Map</h3>
                 <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="p-4 bg-white border border-[#0052FF]/30 rounded-xl cursor-pointer ring-1 ring-[#0052FF] shadow-sm">
+                  <div className="p-4 bg-white border border-[#be123c]/30 rounded-xl cursor-pointer ring-1 ring-[#be123c] shadow-sm">
                     <h4 className="font-bold text-gray-900">Standard K-12 Setup</h4>
                     <p className="text-[11px] text-gray-500 mt-1">Pre-loads standard subjects (Math, Science, English) across 12 grades.</p>
                   </div>
@@ -622,7 +612,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                 </div>
                 <div className="flex justify-end gap-3">
                   <button className="bg-white border border-gray-200 text-gray-600 px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-50 cursor-pointer">Back</button>
-                  <button className="bg-[#0052FF] text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-[#0040D0] cursor-pointer shadow-sm">Continue to Staff Import</button>
+                  <button className="bg-[#be123c] text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-[#9f1239] cursor-pointer shadow-sm">Continue to Staff Import</button>
                 </div>
               </div>
             </div>
@@ -632,7 +622,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
         {/* LEARNING VELOCITY */}
         {activeMenu === "velocity" && (
           <div className="flex flex-col gap-8">
-            <PortalHeader title="Learning Velocity Dashboard" subtitle="Analyze student improvement curves over time" />
+            <PortalHeader title="Comparative Score Velocity" subtitle="Analyze comparative improvement trajectories across all campus nodes" />
             <div className="bg-white border border-gray-150 p-8 rounded-3xl shadow-sm">
                <div className="flex justify-between items-end mb-8">
                  <div>
@@ -640,7 +630,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                    <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Average Cohort Velocity (30 Days)</span>
                  </div>
                  <div className="flex gap-2">
-                   <span className="bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border border-emerald-100">Apex High School</span>
+                   <span className="bg-rose-50 text-rose-700 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border border-emerald-100">Apex High School</span>
                    <span className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border border-gray-200">Grade 10</span>
                  </div>
                </div>
@@ -654,9 +644,9 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                  
                  {/* Bars */}
                  {[40, 45, 52, 48, 60, 68, 72, 70, 75, 82, 85, 88].map((h, i) => (
-                   <div key={i} className="flex-1 bg-[#0052FF]/20 hover:bg-[#0052FF]/40 rounded-t-sm transition-all relative group cursor-pointer" style={{ height: `${h}%` }}>
+                   <div key={i} className="flex-1 bg-[#be123c]/20 hover:bg-[#be123c]/40 rounded-t-sm transition-all relative group cursor-pointer" style={{ height: `${h}%` }}>
                      <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 whitespace-nowrap">Week {i+1}: {h}%</div>
-                     <div className="w-full h-1 bg-[#0052FF] absolute top-0 left-0 rounded-t-sm"></div>
+                     <div className="w-full h-1 bg-[#be123c] absolute top-0 left-0 rounded-t-sm"></div>
                    </div>
                  ))}
                </div>
@@ -667,7 +657,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
         {/* WEAK TOPIC INTELLIGENCE */}
         {activeMenu === "weak-topics" && (
           <div className="flex flex-col gap-8">
-            <PortalHeader title="Weak Topic Intelligence Center" subtitle="Granular drill-down into most failed concepts across districts" />
+            <PortalHeader title="Board Curriculum Deficit Tracker" subtitle="Isolate conceptual gaps affecting regional grade averages" />
             <div className="bg-white border border-gray-150 p-8 rounded-3xl shadow-sm">
               <h3 className="text-sm font-black text-gray-900 uppercase tracking-wide mb-6">District-wide Conceptual Deficits</h3>
               <div className="flex flex-col gap-5">
@@ -700,7 +690,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
         {/* ACADEMIC HEALTH CENTER */}
         {activeMenu === "health" && (
           <div className="flex flex-col gap-8">
-            <PortalHeader title="Academic Health Center" subtitle="Real-time macro performance health scores" />
+            <PortalHeader title="District Health Dashboard" subtitle="Real-time performance metrics and compliance ratings per campus" />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
                 { name: "Apex Global School", score: 88, status: "Healthy", trend: "+1.2%" },
@@ -724,7 +714,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
         {/* ACTIVITY TIMELINE */}
         {activeMenu === "timeline" && (
           <div className="flex flex-col gap-8">
-            <PortalHeader title="Global Activity Timeline" subtitle="Live feed of platform-wide academic events" />
+            <PortalHeader title="District Audit Log" subtitle="Audit trail of multi-campus administrative and academic synchronizations" />
             <div className="bg-white border border-gray-150 p-8 rounded-3xl shadow-sm relative">
               <div className="absolute left-[52px] top-10 bottom-10 w-0.5 bg-gray-100"></div>
               
@@ -736,7 +726,7 @@ export default function ManagementPortal({ onLogout }: ManagementPortalProps) {
                   { time: "Yesterday", title: "School Unit Onboarded", desc: "Apex East Valley curriculum map successfully imported.", type: "success" }
                 ].map((act, idx) => (
                   <div key={idx} className="flex gap-6 items-start">
-                    <div className={`w-5 h-5 rounded-full border-4 border-white shadow-sm shrink-0 mt-1 ${act.type === 'exam' ? 'bg-[#0052FF]' : act.type === 'alert' ? 'bg-amber-500' : act.type === 'success' ? 'bg-emerald-500' : 'bg-gray-400'}`}></div>
+                    <div className={`w-5 h-5 rounded-full border-4 border-white shadow-sm shrink-0 mt-1 ${act.type === 'exam' ? 'bg-[#be123c]' : act.type === 'alert' ? 'bg-amber-500' : act.type === 'success' ? 'bg-emerald-500' : 'bg-gray-400'}`}></div>
                     <div className="bg-gray-50 border border-gray-100 p-5 rounded-2xl flex-1 hover:bg-white transition-colors cursor-pointer">
                       <span className="text-[10px] uppercase font-black tracking-widest text-gray-400 block mb-1">{act.time}</span>
                       <h3 className="text-sm font-bold text-gray-900">{act.title}</h3>

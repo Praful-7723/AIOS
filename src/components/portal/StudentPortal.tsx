@@ -893,16 +893,6 @@ export default function StudentPortal({ onLogout }: StudentPortalProps) {
                 role="student"
                 title="Student Intelligence Center"
                 subtitle="View and download your official academic performance briefs"
-                reports={assessments.filter(a => a.status !== "Draft").map((a) => ({
-                  id: a.id,
-                  name: a.title,
-                  date: new Date(a.dateAssigned).toLocaleDateString(),
-                  author: "System Engine",
-                  type: "academic" as const,
-                  status: "ready" as const
-                }))}
-                onPreview={(id) => setSelectedReport(id)}
-                onDownload={(_id) => triggerPDFExport("Student Evaluation Report")}
               />
             )}
 

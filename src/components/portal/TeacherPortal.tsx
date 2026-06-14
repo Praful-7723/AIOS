@@ -1157,16 +1157,6 @@ export default function TeacherPortal({ onLogout }: TeacherPortalProps) {
             role="teacher"
             title="Educator Strategic Reports"
             subtitle="Review, preview, and download class-wide assessment analytics briefings"
-            reports={assessments.filter(a => a.status !== "Draft").map((a) => ({
-              id: a.id,
-              name: a.title,
-              date: new Date(a.dateAssigned).toLocaleDateString(),
-              author: "System Engine",
-              type: "academic" as const,
-              status: "ready" as const
-            }))}
-            onPreview={(id) => setSelectedReport(id)}
-            onDownload={(_id) => triggerPDFExport("Class Performance Report")}
           />
         )}
 

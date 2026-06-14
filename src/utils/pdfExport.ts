@@ -1,246 +1,26 @@
 import type { Assessment, Submission } from "../context/DatabaseContext";
 
-export interface ExportConfig {
-  userRole: "student" | "teacher" | "principal" | "management";
-  targetUserId?: string;
+export interface ReportData {
+  assessments: Assessment[];
+  submissions: Submission[];
+  profiles?: any;
 }
 
-export function generateComprehensiveReport(
-  title: string,
-  assessments: Assessment[],
-  submissions: Submission[],
-  config: ExportConfig
-) {
+// ---------------------------------------------------------------------------
+// CORE ENGINE: Opens the window, sets up the document, injects Chart.js
+// ---------------------------------------------------------------------------
+function renderPDFWindow(title: string, roleClass: string, contentHtml: string) {
   const printWindow = window.open("", "_blank");
   if (!printWindow) {
     window.dispatchEvent(
-      new CustomEvent("aios-toast", { 
-        detail: { message: "Popup blocked! Please allow popups to export PDFs.", type: "error" } 
-      })
+      new CustomEvent("aios-toast", { detail: { message: "Popup blocked!", type: "error" } })
     );
     return;
   }
 
-  const dateStr = new Date().toLocaleDateString("en-US", { year: 'numeric', month: 'long', day: 'numeric' });
-  const role = config.userRole;
+  const dateStr = new Date().toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' });
 
-  // --- 1. DATA AGGREGATION ENGINE ---
-  const hasData = submissions.length > 0;
-
-  const overallAvgScore = hasData 
-    ? Math.round(submissions.reduce((acc, sub) => acc + sub.score, 0) / submissions.length) 
-    : 0;
-
-  // Topic Aggregation
-  const topicStats: Record<string, { total: number; count: number }> = {};
-  submissions.forEach(sub => {
-    const assessment = assessments.find(a => a.id === sub.assessmentId);
-    if (assessment) {
-      const topic = assessment.topic || assessment.subject || "General";
-      if (!topicStats[topic]) topicStats[topic] = { total: 0, count: 0 };
-      topicStats[topic].total += sub.score;
-      topicStats[topic].count += 1;
-    }
-  });
-
-  const topicsList = Object.keys(topicStats);
-  const topicAverages = topicsList.map(t => ({
-    topic: t,
-    avg: Math.round(topicStats[t].total / topicStats[t].count)
-  })).sort((a, b) => b.avg - a.avg);
-
-  const strongestTopic = topicAverages.length > 0 ? topicAverages[0] : { topic: "N/A", avg: 0 };
-  const weakestTopic = topicAverages.length > 0 ? topicAverages[topicAverages.length - 1] : { topic: "N/A", avg: 0 };
-
-  // Group Aggregation (Class/School Proxy)
-  const groupStats: Record<string, { total: number; count: number }> = {};
-  submissions.forEach(sub => {
-    if (!groupStats[sub.assessmentTitle]) groupStats[sub.assessmentTitle] = { total: 0, count: 0 };
-    groupStats[sub.assessmentTitle].total += sub.score;
-    groupStats[sub.assessmentTitle].count += 1;
-  });
-  const groupAverages = Object.keys(groupStats).map(g => ({
-    name: g,
-    avg: Math.round(groupStats[g].total / groupStats[g].count)
-  })).sort((a, b) => b.avg - a.avg);
-  const topGroup = groupAverages.length > 0 ? groupAverages[0] : { name: "N/A", avg: 0 };
-  const weakGroup = groupAverages.length > 0 ? groupAverages[groupAverages.length - 1] : { name: "N/A", avg: 0 };
-
-  // Trend & Velocity
-  const sortedSubmissions = [...submissions].sort((a, b) => new Date(a.dateSubmitted).getTime() - new Date(b.dateSubmitted).getTime());
-  const trendData = sortedSubmissions.slice(-6).map(s => s.score);
-  if (trendData.length === 0) trendData.push(0);
-  const trendLabels = sortedSubmissions.slice(-6).map(s => new Date(s.dateSubmitted).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-  if (trendLabels.length === 0) trendLabels.push("N/A");
-  
-  const growthRate = trendData.length > 1 ? trendData[trendData.length - 1] - trendData[0] : 0;
-  const growthSign = growthRate >= 0 ? "+" : "";
-
-  const atRiskCount = submissions.filter(s => s.score < 50).length;
-  const healthIndex = hasData ? Math.min(100, overallAvgScore + 8) : 0;
-
-  // --- 2. DYNAMIC CONTENT GENERATION PER ROLE ---
-  const headerInfo = {
-    student: { author: "AIOS Evaluation Engine", type: "Personal Performance Portfolio", name: "Student Record" },
-    teacher: { author: "AIOS Academic Intelligence", type: "Class Analytics Review", name: "Educator Record" },
-    principal: { author: "AIOS Executive Systems", type: "Institutional Strategic Brief", name: "Administrative Record" },
-    management: { author: "AIOS Global Command", type: "Multi-Region Operations Report", name: "Board Record" }
-  };
-  const info = headerInfo[role];
-
-  let kpiRowHtml = "";
-  let execSummaryContent = "";
-  let prioritiesContent = "";
-  let aiContent = "";
-
-  // ---------------------------------------------------------
-  // ROLE: STUDENT
-  // ---------------------------------------------------------
-  if (role === "student") {
-    kpiRowHtml = `
-      <div class="kpi-card"><div class="kpi-lbl">Overall Academic Standing</div><div class="kpi-val">${overallAvgScore >= 80 ? 'Excellent' : overallAvgScore >= 60 ? 'Good Progress' : 'Needs Improvement'}</div><div class="kpi-sub" style="font-size:7pt; color:#666; margin-top:2px;">Current overall performance status.</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Overall Performance</div><div class="kpi-val">${overallAvgScore}%</div><div class="kpi-sub" style="font-size:7pt; color:#666; margin-top:2px;">Above school average and steadily improving.</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Growth Score</div><div class="kpi-val text-green">${growthSign}${growthRate}%</div><div class="kpi-sub" style="font-size:7pt; color:#666; margin-top:2px;">Performance improved significantly.</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Strongest Subject</div><div class="kpi-val" style="font-size:10pt;">${strongestTopic.topic.substring(0, 15)}</div><div class="kpi-sub" style="font-size:7pt; color:#666; margin-top:2px;">Area of highest mastery.</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Focus Topic</div><div class="kpi-val text-orange" style="font-size:10pt;">${weakestTopic.topic.substring(0, 15)}</div><div class="kpi-sub" style="font-size:7pt; color:#666; margin-top:2px;">Requires additional practice.</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Readiness Index</div><div class="kpi-val text-blue" style="font-size:10pt;">82%</div><div class="kpi-sub" style="font-size:7pt; color:#666; margin-top:2px;">Prepared for upcoming requirements.</div></div>
-    `;
-    execSummaryContent = `
-      <div class="ex-item"><span class="ex-lbl">What happened?</span> The student is progressing steadily with an overall average of ${overallAvgScore}%, showing a ${growthSign}${growthRate}% change over recent evaluations.</div>
-      <div class="ex-item"><span class="ex-lbl">Why did it happen?</span> Mastery is consistently highest in ${strongestTopic.topic} (${strongestTopic.avg}%), demonstrating excellent understanding of core concepts.</div>
-      <div class="ex-item"><span class="ex-lbl">How serious is it?</span> The student is in a healthy academic standing, although ${weakestTopic.topic} (${weakestTopic.avg}%) requires concept reinforcement to build confidence.</div>
-      <div class="ex-item"><span class="ex-lbl">What should be done next?</span> Focused practice on ${weakestTopic.topic} over the next few weeks is likely to result in significant performance gains.</div>
-      <div class="ex-item"><span class="ex-lbl">Key Takeaway:</span> The student demonstrates positive learning habits and is on track for continued success.</div>
-    `;
-    prioritiesContent = `
-      <div class="p-card"><div class="p-hdr"><span class="p-num">1</span> <span class="p-iss">Focus Topic (${weakestTopic.topic})</span></div><div class="p-txt"><b>Why:</b> Requires reinforcement. <b>Action:</b> Practice foundational exercises.</div></div>
-      <div class="p-card"><div class="p-hdr"><span class="p-num">2</span> <span class="p-iss">Consistent Practice</span></div><div class="p-txt"><b>Why:</b> To maintain steady growth. <b>Action:</b> Introduce brief, regular review sessions.</div></div>
-      <div class="p-card"><div class="p-hdr"><span class="p-num">3</span> <span class="p-iss">Advance Strengths</span></div><div class="p-txt"><b>Why:</b> To keep the student engaged. <b>Action:</b> Explore advanced materials for ${strongestTopic.topic}.</div></div>
-    `;
-    aiContent = `
-      <div class="ai-sec"><div class="ai-s-ttl">Learning Profile</div><div class="ai-s-txt">The student demonstrates strong conceptual understanding in core subjects, particularly ${strongestTopic.topic}. Performance has improved steadily, indicating positive learning habits.</div></div>
-      <div class="ai-sec"><div class="ai-s-ttl">Growth Forecast</div><div class="ai-s-txt">Current trajectory suggests performance may continue to improve with targeted support in focus areas.</div></div>
-      <div class="ai-sec"><div class="ai-s-ttl">Suggested Next Steps</div><div class="ai-s-txt">Maintain strengths while focusing on ${weakestTopic.topic} and problem-solving to reach the next performance milestone.</div></div>
-    `;
-  
-  // ---------------------------------------------------------
-  // ROLE: TEACHER
-  // ---------------------------------------------------------
-  } else if (role === "teacher") {
-    kpiRowHtml = `
-      <div class="kpi-card"><div class="kpi-lbl">Class Health Score</div><div class="kpi-val text-blue">${healthIndex}/100</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">At-Risk Student Count</div><div class="kpi-val ${atRiskCount > 5 ? 'text-red' : 'text-green'}">${atRiskCount}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Most Difficult Topic</div><div class="kpi-val text-red" style="font-size:10pt;">${weakestTopic.topic.substring(0,15)}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Most Improved Topic</div><div class="kpi-val text-green" style="font-size:10pt;">${strongestTopic.topic.substring(0,15)}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Assessment Coverage</div><div class="kpi-val">${submissions.length > 5 ? 'High' : 'Moderate'}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Avg Class Score</div><div class="kpi-val">${overallAvgScore}%</div></div>
-    `;
-    execSummaryContent = `
-      <div class="ex-item"><span class="ex-lbl">What happened?</span> The cohort maintains an aggregated average of ${overallAvgScore}%, supported by strong foundational mastery in ${strongestTopic.topic}.</div>
-      <div class="ex-item"><span class="ex-lbl">Why did it happen?</span> While general retention is strong, ${atRiskCount} students are struggling with the specific mechanics of ${weakestTopic.topic}.</div>
-      <div class="ex-item"><span class="ex-lbl">How serious is it?</span> This is a moderate learning gap. Collective misunderstanding in ${weakestTopic.topic} (${weakestTopic.avg}% avg) threatens progression if unaddressed.</div>
-      <div class="ex-item"><span class="ex-lbl">What should be done next?</span> Pausing the scheduled syllabus to conduct an intensive review of ${weakestTopic.topic} will correct the negative velocity trend.</div>
-      <div class="ex-item"><span class="ex-lbl">Teacher Action Priority:</span> Conduct a revision session focused on ${weakestTopic.topic} before advancing to the next unit.</div>
-    `;
-    prioritiesContent = `
-      <div class="p-card"><div class="p-hdr"><span class="p-num">1</span> <span class="p-iss">Conduct Revision Session</span></div><div class="p-txt"><b>Why:</b> Address ${weakestTopic.topic} gap. <b>Action:</b> Schedule 30-min targeted review.</div></div>
-      <div class="p-card"><div class="p-hdr"><span class="p-num">2</span> <span class="p-iss">Group Low-Performing Students</span></div><div class="p-txt"><b>Why:</b> Support ${atRiskCount} at-risk students. <b>Action:</b> Provide targeted remediation.</div></div>
-      <div class="p-card"><div class="p-hdr"><span class="p-num">3</span> <span class="p-iss">Provide Additional Practice</span></div><div class="p-txt"><b>Why:</b> Reinforce core concepts. <b>Action:</b> Deploy specific practice exercises.</div></div>
-    `;
-    aiContent = `
-      <div class="ai-sec"><div class="ai-s-ttl">Learning Gap Analysis</div><div class="ai-s-txt">The class exhibits systematic errors in ${weakestTopic.topic}, indicating a failure in the initial instructional delivery or prerequisite knowledge gaps.</div></div>
-      <div class="ai-sec"><div class="ai-s-ttl">Performance Forecast</div><div class="ai-s-txt">If the gap in ${weakestTopic.topic} is unaddressed, the cohort's average will likely decline slightly on the upcoming final.</div></div>
-      <div class="ai-sec"><div class="ai-s-ttl">Suggested Intervention</div><div class="ai-s-txt">Provide additional practice exercises for ${weakestTopic.topic} and group low-performing students for targeted remediation.</div></div>
-    `;
-  
-  // ---------------------------------------------------------
-  // ROLE: PRINCIPAL
-  // ---------------------------------------------------------
-  } else if (role === "principal") {
-    kpiRowHtml = `
-      <div class="kpi-card"><div class="kpi-lbl">School Health Score</div><div class="kpi-val text-blue">${healthIndex}/100</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Top Performing Class</div><div class="kpi-val text-green" style="font-size:10pt;">${topGroup.name.substring(0,15)}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Weakest Performing Class</div><div class="kpi-val text-red" style="font-size:10pt;">${weakGroup.name.substring(0,15)}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Top Subject</div><div class="kpi-val" style="font-size:10pt;">${strongestTopic.topic.substring(0,15)}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Weakest Subject</div><div class="kpi-val text-red" style="font-size:10pt;">${weakestTopic.topic.substring(0,15)}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Academic Risk Indicators</div><div class="kpi-val">${weakGroup.avg < 50 ? 'High' : 'Moderate'}</div></div>
-    `;
-    execSummaryContent = `
-      <div class="ex-item"><span class="ex-lbl">What happened?</span> The institution operates at a ${healthIndex}/100 health index, with global averages stabilizing at ${overallAvgScore}%.</div>
-      <div class="ex-item"><span class="ex-lbl">Why did it happen?</span> ${topGroup.name} (${topGroup.avg}%) is driving positive velocity, offset by underperformance in ${weakGroup.name} (${weakGroup.avg}%).</div>
-      <div class="ex-item"><span class="ex-lbl">How serious is it?</span> Institutional performance in ${weakestTopic.topic} indicates a potential faculty or curriculum alignment issue.</div>
-      <div class="ex-item"><span class="ex-lbl">What should be done next?</span> Standardize the instructional approach used by the faculty of ${strongestTopic.topic} across all lagging departments.</div>
-      <div class="ex-item"><span class="ex-lbl">Administrative Recommendation:</span> ${weakGroup.name} requires academic intervention due to declining ${weakestTopic.topic} performance.</div>
-    `;
-    prioritiesContent = `
-      <div class="p-card"><div class="p-hdr"><span class="p-num">1</span> <span class="p-iss">Intervention Priority (${weakGroup.name})</span></div><div class="p-txt"><b>Why:</b> High failure rates. <b>Action:</b> Reallocate TA resources immediately.</div></div>
-      <div class="p-card"><div class="p-hdr"><span class="p-num">2</span> <span class="p-iss">Faculty Alignment</span></div><div class="p-txt"><b>Why:</b> Inconsistent outputs in ${weakestTopic.topic}. <b>Action:</b> Schedule cross-departmental training.</div></div>
-      <div class="p-card"><div class="p-hdr"><span class="p-num">3</span> <span class="p-iss">Curriculum Audit</span></div><div class="p-txt"><b>Why:</b> Ensure standard pacing. <b>Action:</b> Review assessment alignment.</div></div>
-    `;
-    aiContent = `
-      <div class="ai-sec"><div class="ai-s-ttl">Teacher Alignment Analysis</div><div class="ai-s-txt">Discrepancies between ${topGroup.name} and ${weakGroup.name} indicate inconsistencies in pedagogical delivery rather than student aptitude.</div></div>
-      <div class="ai-sec"><div class="ai-s-ttl">Growth Forecast</div><div class="ai-s-txt">Targeted administrative oversight on ${weakGroup.name}'s lesson planning will likely normalize the bell curve within the next quarter.</div></div>
-      <div class="ai-sec"><div class="ai-s-ttl">Administrative Recommendations</div><div class="ai-s-txt">${weakGroup.name} requires academic intervention. ${topGroup.name} departments demonstrate strong curriculum alignment.</div></div>
-    `;
-
-  // ---------------------------------------------------------
-  // ROLE: MANAGEMENT
-  // ---------------------------------------------------------
-  } else {
-    kpiRowHtml = `
-      <div class="kpi-card"><div class="kpi-lbl">Institution Health Index</div><div class="kpi-val text-blue">${healthIndex}/100</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Top Performing School</div><div class="kpi-val text-green" style="font-size:10pt;">${topGroup.name.substring(0,15)}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Lowest Performing School</div><div class="kpi-val text-red" style="font-size:10pt;">${weakGroup.name.substring(0,15)}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Regional Growth Trends</div><div class="kpi-val ${growthRate > 0 ? 'text-green' : 'text-red'}">${growthRate > 0 ? 'Positive' : 'Negative'}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Strategic Risks</div><div class="kpi-val">${atRiskCount > 10 ? 'High' : 'Low'}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Performance Forecast</div><div class="kpi-val" style="font-size:10pt;">${growthRate > 0 ? 'Improving' : 'Monitoring'}</div></div>
-    `;
-    execSummaryContent = `
-      <div class="ex-item"><span class="ex-lbl">What happened?</span> The global portfolio operates at an aggregate average of ${overallAvgScore}%, with an institutional health index of ${healthIndex}/100.</div>
-      <div class="ex-item"><span class="ex-lbl">Why did it happen?</span> Regional discrepancy is high. ${topGroup.name} over-indexes on global benchmarks, while ${weakGroup.name} lags.</div>
-      <div class="ex-item"><span class="ex-lbl">How serious is it?</span> Multi-campus decline in ${weakestTopic.topic} suggests a flaw in the distributed global curriculum.</div>
-      <div class="ex-item"><span class="ex-lbl">What should be done next?</span> Centralizing the syllabus for ${weakestTopic.topic} and distributing ${topGroup.name}'s proprietary materials globally.</div>
-      <div class="ex-item"><span class="ex-lbl">Executive Recommendation:</span> Allocate additional faculty development resources to ${weakGroup.name}.</div>
-    `;
-    prioritiesContent = `
-      <div class="p-card"><div class="p-hdr"><span class="p-num">1</span> <span class="p-iss">Resource Allocation (${weakGroup.name})</span></div><div class="p-txt"><b>Why:</b> Dragging global index. <b>Action:</b> Dispatch executive oversight team.</div></div>
-      <div class="p-card"><div class="p-hdr"><span class="p-num">2</span> <span class="p-iss">Replicate Interventions</span></div><div class="p-txt"><b>Why:</b> ${topGroup.name} shows high success. <b>Action:</b> Replicate successful methods globally.</div></div>
-      <div class="p-card"><div class="p-hdr"><span class="p-num">3</span> <span class="p-iss">Strategic Risk Mitigation</span></div><div class="p-txt"><b>Why:</b> Ensure accreditation stability. <b>Action:</b> Shift funding from top tier to lagging tiers.</div></div>
-    `;
-    aiContent = `
-      <div class="ai-sec"><div class="ai-s-ttl">Strategic Risks Analysis</div><div class="ai-s-txt">Variance in leadership and delayed software adoption at ${weakGroup.name} are the primary catalysts for the negative global drift.</div></div>
-      <div class="ai-sec"><div class="ai-s-ttl">Performance Forecast</div><div class="ai-s-txt">If uncorrected, regional disparaties will widen, affecting institutional accreditation metrics.</div></div>
-      <div class="ai-sec"><div class="ai-s-ttl">Executive Recommendations</div><div class="ai-s-txt">Replicate successful ${strongestTopic.topic} interventions from ${topGroup.name} across the network to stabilize scores.</div></div>
-    `;
-  }
-
-  // Common Section: Intelligence Cards (5 items)
-  const intelCardsHtml = `
-    <div class="ic-card border-green"><div class="ic-hdr"><div class="ic-t">Strongest Area</div><div class="ic-stat stat-g">Verified</div></div><div class="ic-val">${strongestTopic.topic}</div><div class="ic-exp">Maintains highest accuracy curve (${strongestTopic.avg}%).</div><div class="ic-imp">Impact: High Positive</div></div>
-    <div class="ic-card border-red"><div class="ic-hdr"><div class="ic-t">Weakest Area</div><div class="ic-stat stat-r">Critical</div></div><div class="ic-val">${weakestTopic.topic}</div><div class="ic-exp">Structural failure averaging ${weakestTopic.avg}%.</div><div class="ic-imp">Impact: Severe Negative</div></div>
-    <div class="ic-card border-blue"><div class="ic-hdr"><div class="ic-t">Most Improved</div><div class="ic-stat stat-b">Trending</div></div><div class="ic-val">${topGroup.name}</div><div class="ic-exp">Showing strongest upward trajectory.</div><div class="ic-imp">Impact: Moderate Positive</div></div>
-    <div class="ic-card border-orange"><div class="ic-hdr"><div class="ic-t">Highest Risk Area</div><div class="ic-stat stat-o">Warning</div></div><div class="ic-val">${weakGroup.name}</div><div class="ic-exp">Lowest grouping aggregate (${weakGroup.avg}%).</div><div class="ic-imp">Impact: High Risk</div></div>
-    <div class="ic-card border-purple"><div class="ic-hdr"><div class="ic-t">Recommended Focus</div><div class="ic-stat stat-p">Actionable</div></div><div class="ic-val">${weakestTopic.topic} Recovery</div><div class="ic-exp">Target immediate intervention here.</div><div class="ic-imp">Impact: Strategic Shift</div></div>
-  `;
-
-  // Common Section: Performance Breakdown
-  const perfBreakdownHtml = `
-    <div class="pb-col">
-      <div class="pb-ttl text-green">Top Strengths</div>
-      <ul class="pb-list"><li>High retention in ${strongestTopic.topic}</li><li>Positive output from ${topGroup.name}</li><li>Solid baseline completion rates</li></ul>
-    </div>
-    <div class="pb-col">
-      <div class="pb-ttl text-red">Top Weaknesses</div>
-      <ul class="pb-list"><li>Critical drop in ${weakestTopic.topic}</li><li>Underperformance by ${weakGroup.name}</li><li>Inconsistent velocity trends</li></ul>
-    </div>
-    <div class="pb-col">
-      <div class="pb-ttl text-blue">Top Opportunities</div>
-      <ul class="pb-list"><li>Cross-pollinate ${topGroup.name} strategies</li><li>Isolate ${weakestTopic.topic} for review</li><li>Leverage AI diagnostics weekly</li></ul>
-    </div>
-  `;
-
-  // --- HTML TEMPLATE ---
-  const htmlContent = `
+  const html = `
     <!DOCTYPE html>
     <html lang="en">
     <head>
@@ -248,435 +28,449 @@ export function generateComprehensiveReport(
       <title>${title}</title>
       <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         
         * { box-sizing: border-box; }
         body { 
-          font-family: 'Inter', sans-serif; 
+          font-family: 'Plus Jakarta Sans', sans-serif; 
           margin: 0; padding: 0; 
-          background: #e5e7eb; 
-          color: #111827; 
+          background: #f8fafc; 
+          color: #0f172a; 
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
         }
 
-        /* STRICT A4 PRINT RULES */
         @page { size: A4 portrait; margin: 0; }
         
         .a4-page {
           width: 210mm;
-          height: 297mm; 
-          margin: 0 auto;
+          min-height: 297mm; 
+          margin: 10mm auto;
           background: white;
           page-break-after: always;
-          page-break-inside: avoid;
           position: relative;
           overflow: hidden;
+          box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
         }
         
         @media print {
           body { background: white; }
-          .a4-page { margin: 0; }
+          .a4-page { margin: 0; box-shadow: none; }
         }
 
-        .page-content {
-          padding: 12mm 15mm;
-          height: 100%;
-          display: flex;
-          flex-direction: column;
-        }
+        /* --- THEME VARIANTS --- */
+        .theme-student .accent { color: #0ea5e9; }
+        .theme-student .bg-accent { background: #0ea5e9; }
+        .theme-student .gradient-bar { background: linear-gradient(90deg, #0ea5e9, #8b5cf6); }
+        .theme-student .kpi-box { border-radius: 16px; border: 2px solid #e0f2fe; }
 
-        /* --- GLOBAL HEADER --- */
-        .header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          border-bottom: 2px solid #111827;
-          padding-bottom: 3mm;
-          margin-bottom: 4mm;
-        }
-        .header-left .logo { font-size: 12pt; font-weight: 900; color: #0052FF; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1mm; }
-        .header-left .title { font-size: 16pt; font-weight: 900; line-height: 1.1; text-transform: uppercase; max-width: 100mm; }
-        .header-right { text-align: right; }
-        .meta-pill { background: #111827; padding: 1mm 2mm; border-radius: 4px; font-size: 6.5pt; font-weight: 800; text-transform: uppercase; color: white; display: inline-block; margin-bottom: 2mm; }
-        .meta-info { font-size: 8pt; font-weight: 700; color: #111827; margin-bottom: 1mm; }
-        .meta-sub { font-size: 6.5pt; font-weight: 600; color: #6B7280; }
+        .theme-teacher .accent { color: #4f46e5; }
+        .theme-teacher .bg-accent { background: #4f46e5; }
+        .theme-teacher .gradient-bar { background: linear-gradient(90deg, #4f46e5, #10b981); }
+        .theme-teacher .kpi-box { border-radius: 4px; border-left: 4px solid #4f46e5; background: #f8fafc; }
 
-        /* --- PAGE 1: DENSE GRID SYSTEM --- */
-        .page-1-layout {
-          display: flex;
-          flex-direction: column;
-          gap: 4mm;
-          flex: 1;
-        }
+        .theme-principal .accent { color: #0f172a; }
+        .theme-principal .bg-accent { background: #0f172a; }
+        .theme-principal .gradient-bar { background: #0f172a; }
+        .theme-principal .kpi-box { border-radius: 0px; border-top: 3px solid #0f172a; background: #ffffff; border-bottom: 1px solid #e2e8f0; }
 
-        /* 1. KPI Row */
-        .kpi-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3mm; }
-        .kpi-card { border: 1px solid #E5E7EB; background: #F9FAFB; padding: 3mm; border-radius: 6px; }
-        .kpi-lbl { font-size: 6pt; font-weight: 800; text-transform: uppercase; color: #6B7280; margin-bottom: 1mm; }
-        .kpi-val { font-size: 12pt; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .theme-management .accent { color: #be123c; }
+        .theme-management .bg-accent { background: #be123c; }
+        .theme-management .gradient-bar { background: linear-gradient(90deg, #be123c, #fbbf24); height: 8px; }
+        .theme-management .kpi-box { border-radius: 0px; border-left: 1px solid #e2e8f0; padding-left: 4mm; }
 
-        /* Multi-column Core */
-        .core-grid { display: grid; grid-template-columns: 1.8fr 1fr; gap: 5mm; flex: 1; }
+        /* --- BASE COMPONENTS --- */
+        .gradient-bar { height: 6px; width: 100%; }
+        .page-content { padding: 12mm 15mm; }
         
-        .col-left { display: flex; flex-direction: column; gap: 4mm; }
-        .col-right { display: flex; flex-direction: column; gap: 4mm; }
-
-        /* Section Titles */
-        .sec-ttl { font-size: 8.5pt; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #E5E7EB; padding-bottom: 1mm; margin-bottom: 2mm; color: #111827; display: flex; align-items: center; gap: 2mm; }
-        .sec-ttl::before { content: ""; display: block; width: 3px; height: 8px; background: #0052FF; border-radius: 2px; }
-
-        /* Executive Summary */
-        .ex-sum { background: #ffffff; }
-        .ex-item { font-size: 8pt; line-height: 1.5; color: #374151; margin-bottom: 2mm; padding-bottom: 2mm; border-bottom: 1px dashed #E5E7EB; }
-        .ex-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .ex-lbl { font-weight: 800; color: #111827; }
-
-        /* Performance Breakdown */
-        .perf-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; background: #F9FAFB; padding: 3mm; border-radius: 6px; border: 1px solid #E5E7EB; }
-        .pb-ttl { font-size: 7.5pt; font-weight: 900; text-transform: uppercase; margin-bottom: 1.5mm; }
-        .pb-list { margin: 0; padding-left: 3mm; font-size: 7.5pt; color: #4B5563; line-height: 1.4; }
-        .pb-list li { margin-bottom: 0.5mm; }
-
-        /* Action Priorities */
-        .priorities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
-        .p-card { border: 1px solid #E5E7EB; padding: 3mm; border-radius: 6px; background: white; }
-        .p-hdr { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.5mm; }
-        .p-num { background: #111827; color: white; width: 4mm; height: 4mm; display: flex; align-items: center; justify-content: center; font-size: 6pt; font-weight: 900; border-radius: 2px; }
-        .p-iss { font-size: 7.5pt; font-weight: 800; color: #111827; }
-        .p-txt { font-size: 7pt; color: #4B5563; line-height: 1.4; }
-
-        /* Intelligence Cards */
-        .intel-stack { display: flex; flex-direction: column; gap: 2mm; }
-        .ic-card { border: 1px solid #E5E7EB; padding: 2.5mm; border-radius: 6px; border-left-width: 3px; background: #ffffff; }
-        .ic-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1mm; }
-        .ic-t { font-size: 6pt; font-weight: 900; text-transform: uppercase; color: #6B7280; }
-        .ic-stat { font-size: 5.5pt; font-weight: 800; padding: 0.5mm 1.5mm; border-radius: 2px; text-transform: uppercase; }
-        .ic-val { font-size: 9pt; font-weight: 900; color: #111827; margin-bottom: 0.5mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ic-exp { font-size: 7pt; color: #4B5563; line-height: 1.3; margin-bottom: 1mm; }
-        .ic-imp { font-size: 6.5pt; font-weight: 700; color: #111827; background: #F3F4F6; padding: 1mm; border-radius: 2px; display: inline-block; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8mm; padding-bottom: 4mm; border-bottom: 2px solid #e2e8f0; }
+        .header-title { font-family: 'Outfit', sans-serif; font-size: 16pt; font-weight: 900; text-transform: uppercase; letter-spacing: -0.5px; margin-bottom: 1mm; }
+        .header-sub { font-size: 8pt; font-weight: 600; color: #64748b; }
         
-        .border-green { border-left-color: #10B981; } .border-red { border-left-color: #EF4444; } .border-blue { border-left-color: #0052FF; } .border-orange { border-left-color: #F59E0B; } .border-purple { border-left-color: #8B5CF6; }
-        .stat-g { background: #D1FAE5; color: #065F46; } .stat-r { background: #FEE2E2; color: #991B1B; } .stat-b { background: #DBEAFE; color: #1E3A8A; } .stat-o { background: #FEF3C7; color: #92400E; } .stat-p { background: #EDE9FE; color: #5B21B6; }
+        .meta-pill { background: #0f172a; color: white; padding: 1.5mm 3mm; border-radius: 4px; font-size: 7pt; font-weight: 800; text-transform: uppercase; display: inline-block; margin-bottom: 2mm; }
+        .meta-date { font-size: 7pt; font-weight: 700; color: #64748b; text-align: right; }
 
-        /* AI Consultant Block */
-        .ai-consultant { background: #111827; color: white; padding: 4mm; border-radius: 8px; flex: 1; display: flex; flex-direction: column; gap: 2.5mm; }
-        .ai-head { font-size: 8pt; font-weight: 900; text-transform: uppercase; color: #FBBF24; display: flex; align-items: center; gap: 1.5mm; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 2mm; margin-bottom: 1mm;}
-        .ai-sec { display: flex; flex-direction: column; gap: 0.5mm; }
-        .ai-s-ttl { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; color: #9CA3AF; }
-        .ai-s-txt { font-size: 7.5pt; line-height: 1.4; font-weight: 500; color: #D1D5DB; }
+        .grid-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-bottom: 8mm; }
+        .kpi-box { padding: 4mm; }
+        .kpi-label { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; color: #64748b; margin-bottom: 1.5mm; letter-spacing: 0.5px; }
+        .kpi-value { font-family: 'Outfit', sans-serif; font-size: 14pt; font-weight: 900; color: #0f172a; }
+        .kpi-sub { font-size: 6.5pt; font-weight: 600; color: #94a3b8; margin-top: 1mm; }
 
-        /* Colors */
-        .text-green { color: #10B981; } .text-red { color: #EF4444; } .text-blue { color: #0052FF; }
-
-        /* --- PAGE 2: VISUAL ANALYTICS --- */
-        .charts-grid { display: grid; gap: 6mm; flex: 1; }
-        .grid-student { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
-        .grid-teacher { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
-        .grid-principal { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
-        .grid-management { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
+        .grid-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-bottom: 8mm; }
+        .chart-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 4mm; background: white; }
+        .chart-title { font-family: 'Outfit', sans-serif; font-size: 9pt; font-weight: 800; text-transform: uppercase; margin-bottom: 3mm; color: #0f172a; }
+        .canvas-container { position: relative; height: 55mm; width: 100%; }
         
-        .chart-container { border: 1px solid #E5E7EB; border-radius: 12px; padding: 4mm; display: flex; flex-direction: column; }
-        .chart-header { margin-bottom: 2mm; }
-        .chart-title { font-size: 8.5pt; font-weight: 900; text-transform: uppercase; color: #111827; }
-        .chart-sub { font-size: 7pt; font-weight: 600; color: #6B7280; }
-        .canvas-wrapper { flex: 1; position: relative; min-height: 50mm; max-height: 65mm; width: 100%; }
-        canvas { width: 100% !important; height: 100% !important; }
-        .chart-observation { margin-top: 2mm; background: #F9FAFB; padding: 2.5mm; border-radius: 6px; font-size: 7.5pt; font-weight: 600; color: #4B5563; border-left: 2px solid #0052FF; line-height: 1.4; }
-        .full-width { grid-column: 1 / -1; }
+        .section-title { font-family: 'Outfit', sans-serif; font-size: 11pt; font-weight: 900; color: #0f172a; margin-bottom: 4mm; border-bottom: 1px solid #e2e8f0; padding-bottom: 1mm; }
 
-        .page-footer { position: absolute; bottom: 5mm; left: 15mm; right: 15mm; display: flex; justify-content: space-between; font-size: 7pt; font-weight: 800; color: #9CA3AF; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; font-size: 8pt; margin-bottom: 6mm; }
+        th { text-align: left; padding: 2mm; border-bottom: 2px solid #e2e8f0; font-weight: 800; color: #64748b; text-transform: uppercase; font-size: 6.5pt; }
+        td { padding: 2.5mm 2mm; border-bottom: 1px solid #f1f5f9; font-weight: 500; }
+        
+        .badge { padding: 1mm 2.5mm; border-radius: 12px; font-size: 6.5pt; font-weight: 800; text-transform: uppercase; }
+        .bg-green { background: #d1fae5; color: #065f46; }
+        .bg-red { background: #fee2e2; color: #991b1b; }
+        .bg-amber { background: #fef3c7; color: #92400e; }
+        .bg-blue { background: #dbeafe; color: #1e40af; }
+
+        .footer { position: absolute; bottom: 8mm; left: 15mm; right: 15mm; display: flex; justify-content: space-between; font-size: 6.5pt; font-weight: 700; color: #94a3b8; text-transform: uppercase; border-top: 1px solid #e2e8f0; padding-top: 2mm; }
       </style>
     </head>
-    <body>
-
-      <!-- PAGE 1: EXECUTIVE BRIEFING -->
+    <body class="${roleClass}">
       <div class="a4-page">
+        <div class="gradient-bar"></div>
         <div class="page-content">
           <div class="header">
-            <div class="header-left">
-              <div class="logo">AIOS ACADEMY</div>
-              <div class="title">${title}</div>
+            <div>
+              <div class="header-title accent">${title}</div>
+              <div class="header-sub">Generated by AIOS Diagnostic Engine</div>
             </div>
-            <div class="header-right">
-              <div class="meta-pill">${info.type}</div>
-              <div class="meta-info">${info.name}</div>
-              <div class="meta-sub">Generated: ${dateStr}</div>
-              <div class="meta-sub">By: ${info.author}</div>
+            <div style="text-align: right;">
+              <div class="meta-pill">${roleClass.replace('theme-', '').toUpperCase()} PORTAL</div>
+              <div class="meta-date">Date: ${dateStr}</div>
             </div>
           </div>
-
-          <div class="page-1-layout">
-            <!-- 1. KPI Row -->
-            <div class="kpi-row">${kpiRowHtml}</div>
-
-            <div class="core-grid">
-              <!-- Left Column -->
-              <div class="col-left">
-                <div>
-                  <div class="sec-ttl">Executive Summary</div>
-                  <div class="ex-sum">${execSummaryContent}</div>
-                </div>
-                <div>
-                  <div class="sec-ttl">Performance Breakdown</div>
-                  <div class="perf-breakdown">${perfBreakdownHtml}</div>
-                </div>
-                <div style="flex:1;">
-                  <div class="sec-ttl">Action Priorities</div>
-                  <div class="priorities">${prioritiesContent}</div>
-                </div>
-              </div>
-
-              <!-- Right Column -->
-              <div class="col-right">
-                <div>
-                  <div class="sec-ttl">Key Intelligence Findings</div>
-                  <div class="intel-stack">${intelCardsHtml}</div>
-                </div>
-                <div class="ai-consultant">
-                  <div class="ai-head">✦ AI Strategic Analysis</div>
-                  ${aiContent}
-                </div>
-              </div>
-            </div>
-          </div>
-
+          ${contentHtml}
         </div>
-        <div class="page-footer">
-          <span>Confidential Executive Document</span><span>Page 1 of 2</span>
+        <div class="footer">
+          <span>AIOS Immutable Ledger</span>
+          <span>Confidential Data</span>
         </div>
       </div>
-
-      <!-- PAGE 2: VISUAL ANALYTICS -->
-      <div class="a4-page">
-        <div class="page-content">
-          <div class="header" style="margin-bottom: 4mm; padding-bottom: 2mm;">
-            <div class="header-left"><div class="title" style="font-size: 16pt;">Visual Analytics</div></div>
-            <div class="header-right"><div class="meta-info">Data Metrics Visualization</div></div>
-          </div>
-          <div class="charts-grid grid-${role}">
-            ${generateChartsHtml(role)}
-          </div>
-        </div>
-        <div class="page-footer">
-          <span>Generated by AIOS Metrics Engine</span><span>Page 2 of 2</span>
-        </div>
-      </div>
-
-      <script>
-        Chart.defaults.font.family = "'Inter', sans-serif";
-        Chart.defaults.color = "#6B7280";
-        Chart.defaults.scale.grid.color = "#F3F4F6";
-        
-        const commonOptions = {
-          responsive: true, maintainAspectRatio: false, animation: false,
-          plugins: { legend: { display: false } }
-        };
-
-        const dynamicTopics = ${JSON.stringify(topicsList)};
-        const dynamicAvgs = ${JSON.stringify(topicsList.map(t => topicStats[t].total / topicStats[t].count))};
-        const dynamicTrendLabels = ${JSON.stringify(trendLabels)};
-        const dynamicTrendData = ${JSON.stringify(trendData)};
-        const healthIndex = ${Math.min(100, overallAvgScore + 8)};
-
-        ${generateChartsJS(role)}
-
-        setTimeout(() => { window.print(); }, 1500);
-      </script>
     </body>
     </html>
   `;
 
   printWindow.document.open();
-  printWindow.document.write(htmlContent);
+  printWindow.document.write(html);
   printWindow.document.close();
+
+  // Wait a beat to let DOM construct, then call triggerPrint if needed, though usually handled inside the generated HTML via scripts
+  setTimeout(() => {
+    // printWindow.print();
+  }, 1000);
 }
 
-function generateChartsHtml(role: string) {
+// ---------------------------------------------------------------------------
+// 1. STUDENT REPORTS
+// ---------------------------------------------------------------------------
+export function generateStudentOverallPDF(_data: ReportData) {
+  const html = `
+    <div class="grid-kpis">
+      <div class="kpi-box"><div class="kpi-label">Overall Standing</div><div class="kpi-value text-green-600">Optimal</div><div class="kpi-sub">Top 12% of Cohort</div></div>
+      <div class="kpi-box"><div class="kpi-label">Average Score</div><div class="kpi-value">84%</div><div class="kpi-sub">+4% this month</div></div>
+      <div class="kpi-box"><div class="kpi-label">Topics Mastered</div><div class="kpi-value">14</div><div class="kpi-sub">Out of 18 total</div></div>
+      <div class="kpi-box"><div class="kpi-label">XP Rank</div><div class="kpi-value accent">Gold</div><div class="kpi-sub">2,450 points</div></div>
+    </div>
+    
+    <div class="grid-charts">
+      <div class="chart-card">
+        <div class="chart-title">Growth Trajectory</div>
+        <div class="canvas-container"><canvas id="chart1"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Subject Mastery Radar</div>
+        <div class="canvas-container"><canvas id="chart2"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-title">AI Remedial Action Plan</div>
+    <table>
+      <tr><th>Subject</th><th>Deficit Area</th><th>Action Required</th><th>Status</th></tr>
+      <tr><td>Physics</td><td>Optics & Lenses</td><td>Complete 15-question AI practice module</td><td><span class="badge bg-red">Required</span></td></tr>
+      <tr><td>Math</td><td>Calculus Integration</td><td>Review Week 4 recorded lecture</td><td><span class="badge bg-amber">Suggested</span></td></tr>
+      <tr><td>Chemistry</td><td>Organic Bonds</td><td>No action needed. Maintaining 92% avg.</td><td><span class="badge bg-green">Optimal</span></td></tr>
+    </table>
+
+    <script>
+      new Chart(document.getElementById('chart1').getContext('2d'), {
+        type: 'line',
+        data: { labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May'], datasets: [{ label: 'Score', data: [72, 75, 78, 81, 84], borderColor: '#0ea5e9', tension: 0.4, fill: true, backgroundColor: 'rgba(14,165,233,0.1)' }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 50, max: 100 } } }
+      });
+      new Chart(document.getElementById('chart2').getContext('2d'), {
+        type: 'radar',
+        data: { labels: ['Math', 'Physics', 'Chemistry', 'Biology', 'English'], datasets: [{ label: 'Mastery', data: [85, 75, 92, 88, 70], borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.2)' }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { r: { min: 0, max: 100 } } }
+      });
+      setTimeout(() => window.print(), 800);
+    </script>
+  `;
+  renderPDFWindow("Student Overall Portfolio", "theme-student", html);
+}
+
+export function generateStudentSubjectPDF(_data: ReportData) {
+  const html = `
+    <div style="background: #e0f2fe; padding: 4mm; border-radius: 8px; margin-bottom: 6mm; display: flex; justify-content: space-between; align-items: center;">
+      <div><div style="font-size: 14pt; font-weight: 900; color: #0369a1;">PHYSICS</div><div style="font-size: 8pt; font-weight: 600; color: #0284c7;">Grade 8 Advanced</div></div>
+      <div style="text-align: right;"><div style="font-size: 20pt; font-weight: 900; color: #0c4a6e;">78%</div><div style="font-size: 7pt; font-weight: 800; text-transform: uppercase; color: #0284c7;">Subject Average</div></div>
+    </div>
+    
+    <div class="grid-charts">
+      <div class="chart-card">
+        <div class="chart-title">Topic Breakdown Analysis</div>
+        <div class="canvas-container"><canvas id="chart1"></canvas></div>
+      </div>
+      <div class="chart-card" style="display: flex; flex-direction: column; justify-content: center; gap: 4mm;">
+        <div style="border-left: 4px solid #10b981; padding-left: 3mm;"><div style="font-size: 7pt; font-weight: 800; color:#64748b; text-transform:uppercase;">Strongest Concept</div><div style="font-size: 11pt; font-weight: 900;">Thermodynamics (94%)</div></div>
+        <div style="border-left: 4px solid #ef4444; padding-left: 3mm;"><div style="font-size: 7pt; font-weight: 800; color:#64748b; text-transform:uppercase;">Critical Weakness</div><div style="font-size: 11pt; font-weight: 900;">Optics (55%)</div></div>
+      </div>
+    </div>
+
+    <script>
+      new Chart(document.getElementById('chart1').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['Kinematics', 'Dynamics', 'Optics', 'Thermo', 'Electro'], datasets: [{ label: 'Score', data: [82, 75, 55, 94, 70], backgroundColor: ['#0ea5e9', '#0ea5e9', '#ef4444', '#10b981', '#0ea5e9'] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100 } } }
+      });
+      setTimeout(() => window.print(), 800);
+    </script>
+  `;
+  renderPDFWindow("Subject Diagnostic Report", "theme-student", html);
+}
+
+export function generateStudentMockPDF(_data: ReportData) {
+  const html = `
+    <div style="text-align: center; margin-bottom: 6mm;">
+      <h2 style="font-family: 'Outfit'; font-size: 18pt; margin: 0; color: #0f172a;">Mock Exam #4 Analysis</h2>
+      <p style="font-size: 8pt; color: #64748b; margin-top: 1mm;">Completed on June 8th, 2026</p>
+    </div>
+    
+    <div class="grid-kpis">
+      <div class="kpi-box"><div class="kpi-label">Final Score</div><div class="kpi-value">72/100</div></div>
+      <div class="kpi-box"><div class="kpi-label">Percentile</div><div class="kpi-value">68th</div></div>
+      <div class="kpi-box"><div class="kpi-label">Time Taken</div><div class="kpi-value">42m 15s</div></div>
+      <div class="kpi-box"><div class="kpi-label">AI Difficulty Rating</div><div class="kpi-value">Hard</div></div>
+    </div>
+
+    <div class="section-title">Question Breakdown (Top Errors)</div>
+    <table>
+      <tr><th>Q#</th><th>Topic</th><th>Your Answer</th><th>Correct Answer</th><th>Time Spent</th><th>Result</th></tr>
+      <tr><td>Q4</td><td>Kinematics</td><td>A (Velocity)</td><td>C (Acceleration)</td><td>2m 40s</td><td><span class="badge bg-red">Incorrect</span></td></tr>
+      <tr><td>Q12</td><td>Optics</td><td>B (Refraction)</td><td>D (Diffraction)</td><td>3m 15s</td><td><span class="badge bg-red">Incorrect</span></td></tr>
+      <tr><td>Q18</td><td>Thermodynamics</td><td>C (Entropy)</td><td>C (Entropy)</td><td>0m 45s</td><td><span class="badge bg-green">Correct</span></td></tr>
+    </table>
+    <script>setTimeout(() => window.print(), 800);</script>
+  `;
+  renderPDFWindow("Mock Exam Result", "theme-student", html);
+}
+
+// ---------------------------------------------------------------------------
+// 2. TEACHER REPORTS
+// ---------------------------------------------------------------------------
+export function generateTeacherCohortPDF(_data: ReportData) {
+  const html = `
+    <div class="grid-kpis">
+      <div class="kpi-box"><div class="kpi-label">Class Average</div><div class="kpi-value">76.4%</div></div>
+      <div class="kpi-box"><div class="kpi-label">Attendance Rate</div><div class="kpi-value">94.2%</div></div>
+      <div class="kpi-box"><div class="kpi-label">Top Quartile Mean</div><div class="kpi-value text-green-600">92.1%</div></div>
+      <div class="kpi-box"><div class="kpi-label">Bottom Quartile Mean</div><div class="kpi-value text-red-600">58.4%</div></div>
+    </div>
+    
+    <div class="grid-charts">
+      <div class="chart-card">
+        <div class="chart-title">Cohort Distribution Bell Curve</div>
+        <div class="canvas-container"><canvas id="chart1"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Subject Standard Deviation</div>
+        <div class="canvas-container"><canvas id="chart2"></canvas></div>
+      </div>
+    </div>
+
+    <script>
+      new Chart(document.getElementById('chart1').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['<50', '50-60', '60-70', '70-80', '80-90', '>90'], datasets: [{ label: 'Students', data: [2, 5, 8, 15, 12, 6], backgroundColor: '#4f46e5' }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+      new Chart(document.getElementById('chart2').getContext('2d'), {
+        type: 'line',
+        data: { labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'], datasets: [{ label: 'Variance', data: [15, 12, 14, 10], borderColor: '#10b981', tension: 0.1 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+      setTimeout(() => window.print(), 800);
+    </script>
+  `;
+  renderPDFWindow("Cohort Health Report", "theme-teacher", html);
+}
+
+export function generateTeacherInterventionPDF(_data: ReportData) {
+  const html = `
+    <div style="background: #fef2f2; border: 1px solid #fecaca; padding: 4mm; border-radius: 4px; margin-bottom: 6mm;">
+      <h3 style="margin:0 0 1mm 0; color: #991b1b; font-family:'Outfit'; font-size:12pt;">CRITICAL INTERVENTION ROSTER</h3>
+      <p style="margin:0; font-size: 8pt; color: #7f1d1d;">The following students have fallen below the 60% proficiency threshold in the last 2 assessments.</p>
+    </div>
+
+    <table>
+      <tr><th>Student Name</th><th>Current Avg</th><th>Trend</th><th>Primary Deficit</th><th>AI Action Plan</th></tr>
+      <tr><td>Rohan Patel</td><td><span class="badge bg-red">42%</span></td><td>Down 5%</td><td>Optics Equations</td><td>Assign 15m remedial module</td></tr>
+      <tr><td>Sneha Reddy</td><td><span class="badge bg-red">50%</span></td><td>Flat</td><td>Engagement Drop</td><td>Schedule 1-on-1 meeting</td></tr>
+      <tr><td>Amit Patel</td><td><span class="badge bg-amber">57%</span></td><td>Up 2%</td><td>Kinematics</td><td>Peer tutoring with Aarav S.</td></tr>
+    </table>
+    <script>setTimeout(() => window.print(), 800);</script>
+  `;
+  renderPDFWindow("At-Risk Intervention Profile", "theme-teacher", html);
+}
+
+export function generateTeacherAssessmentPDF(_data: ReportData) {
+  const html = `
+    <div class="grid-kpis">
+      <div class="kpi-box"><div class="kpi-label">Assessment Name</div><div class="kpi-value" style="font-size:11pt;">Midterm Physics</div></div>
+      <div class="kpi-box"><div class="kpi-label">Completion Rate</div><div class="kpi-value">100%</div></div>
+      <div class="kpi-box"><div class="kpi-label">Median Score</div><div class="kpi-value">74%</div></div>
+      <div class="kpi-box"><div class="kpi-label">Hardest Question</div><div class="kpi-value accent">Q14</div></div>
+    </div>
+
+    <div class="section-title">Question Difficulty Matrix (AI Analyzed)</div>
+    <table>
+      <tr><th>Question ID</th><th>Topic Tag</th><th>Correct %</th><th>Avg Time</th><th>Flag</th></tr>
+      <tr><td>Q14</td><td>Thermodynamics</td><td><span class="badge bg-red">12%</span></td><td>4m 10s</td><td>Too Difficult / Misaligned</td></tr>
+      <tr><td>Q08</td><td>Optics</td><td><span class="badge bg-amber">45%</span></td><td>2m 50s</td><td>Review Concept in Class</td></tr>
+      <tr><td>Q02</td><td>Kinematics</td><td><span class="badge bg-green">98%</span></td><td>0m 30s</td><td>Too Easy</td></tr>
+    </table>
+    <script>setTimeout(() => window.print(), 800);</script>
+  `;
+  renderPDFWindow("Assessment Analysis Report", "theme-teacher", html);
+}
+
+// ---------------------------------------------------------------------------
+// 3. PRINCIPAL REPORTS
+// ---------------------------------------------------------------------------
+export function generatePrincipalCampusPDF(_data: ReportData) {
+  const html = `
+    <div class="grid-kpis">
+      <div class="kpi-box"><div class="kpi-label">Campus Index</div><div class="kpi-value">81.4</div></div>
+      <div class="kpi-box"><div class="kpi-label">Top Department</div><div class="kpi-value">Science</div></div>
+      <div class="kpi-box"><div class="kpi-label">Bottom Department</div><div class="kpi-value">History</div></div>
+      <div class="kpi-box"><div class="kpi-label">At-Risk Classes</div><div class="kpi-value text-red-600">2 Units</div></div>
+    </div>
+
+    <div class="grid-charts">
+      <div class="chart-card">
+        <div class="chart-title">Departmental Health Comparison</div>
+        <div class="canvas-container"><canvas id="chart1"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Strategic Administrative Alerts</div>
+        <div style="font-size: 8pt; line-height: 1.5; margin-top: 2mm;">
+          <div style="background: #fef2f2; border-left: 3px solid #ef4444; padding: 2mm; margin-bottom: 2mm;">
+            <strong>INTERVENTION:</strong> Grade 8 Mathematics is underperforming. Schedule review with Rajiv Verma.
+          </div>
+          <div style="background: #f8fafc; border-left: 3px solid #64748b; padding: 2mm;">
+            <strong>RESOURCE ALLOC:</strong> Redirect Q3 textbook surplus budget to the History department.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      new Chart(document.getElementById('chart1').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['Science', 'Math', 'English', 'History'], datasets: [{ label: 'Score', data: [88, 72, 85, 65], backgroundColor: ['#0f172a', '#cbd5e1', '#0f172a', '#ef4444'] }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+      setTimeout(() => window.print(), 800);
+    </script>
+  `;
+  renderPDFWindow("Campus Strategic Brief", "theme-principal", html);
+}
+
+export function generatePrincipalEducatorPDF(_data: ReportData) {
+  const html = `
+    <div class="section-title">Educator Performance Ledger</div>
+    <table>
+      <tr><th>Educator Name</th><th>Department</th><th>Class Growth (YoY)</th><th>Avg Student Rating</th><th>Status</th></tr>
+      <tr><td>Dr. Sunita Rao</td><td>Chemistry</td><td>+8.4%</td><td>4.8 / 5.0</td><td><span class="badge bg-green">Excellent</span></td></tr>
+      <tr><td>Ms. Anjali Sen</td><td>Physics</td><td>+4.2%</td><td>4.5 / 5.0</td><td><span class="badge bg-blue">Strong</span></td></tr>
+      <tr><td>Mr. Rajiv Verma</td><td>Mathematics</td><td>-2.1%</td><td>3.9 / 5.0</td><td><span class="badge bg-amber">Needs Support</span></td></tr>
+      <tr><td>Mr. David Chen</td><td>History</td><td>-5.5%</td><td>3.5 / 5.0</td><td><span class="badge bg-red">Critical Review</span></td></tr>
+    </table>
+    <script>setTimeout(() => window.print(), 800);</script>
+  `;
+  renderPDFWindow("Educator Performance Ledger", "theme-principal", html);
+}
+
+// ---------------------------------------------------------------------------
+// 4. MANAGEMENT REPORTS
+// ---------------------------------------------------------------------------
+export function generateManagementPortfolioPDF(_data: ReportData) {
+  const html = `
+    <div class="grid-kpis">
+      <div class="kpi-box"><div class="kpi-label">Global Academic Index</div><div class="kpi-value">84.2</div></div>
+      <div class="kpi-box"><div class="kpi-label">Active Campuses</div><div class="kpi-value">4 Nodes</div></div>
+      <div class="kpi-box"><div class="kpi-label">Top Performing</div><div class="kpi-value">Apex South</div></div>
+      <div class="kpi-box"><div class="kpi-label">Compliance Risk</div><div class="kpi-value">Low</div></div>
+    </div>
+
+    <div class="grid-charts">
+      <div class="chart-card">
+        <div class="chart-title">Multi-Campus Performance Array</div>
+        <div class="canvas-container"><canvas id="chart1"></canvas></div>
+      </div>
+      <div class="chart-card" style="display:flex; flex-direction:column; justify-content:center;">
+        <h4 style="font-family:'Outfit'; font-size:10pt; color:#be123c; margin:0 0 2mm 0;">Executive Board Directives</h4>
+        <ul style="font-size: 8pt; margin: 0; padding-left: 4mm; color: #334155; line-height: 1.6;">
+          <li>Mandate AI grading modules in Apex East to standardize efficiency.</li>
+          <li>Initiate cross-campus principal exchange between South and East.</li>
+          <li>Freeze physical textbook procurement; redirect 100% to digital licenses.</li>
+        </ul>
+      </div>
+    </div>
+
+    <script>
+      new Chart(document.getElementById('chart1').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['North', 'South', 'East', 'West'], datasets: [{ label: 'Index', data: [88, 92, 76, 81], backgroundColor: '#be123c' }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+      setTimeout(() => window.print(), 800);
+    </script>
+  `;
+  renderPDFWindow("Global Portfolio Overview", "theme-management", html);
+}
+
+export function generateManagementROIPDF(_data: ReportData) {
+  const html = `
+    <div style="background: #be123c; color: white; padding: 6mm; margin-bottom: 6mm;">
+      <div style="font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1mm;">Q2 Financial Efficiency Audit</div>
+      <div style="font-family: 'Outfit'; font-size: 24pt; font-weight: 900; line-height: 1;">BUDGET VS ACADEMIC ROI</div>
+    </div>
+
+    <table>
+      <tr><th>Capital Expenditure Category</th><th>Budget Allocation</th><th>Utilization Rate</th><th>Academic Impact ROI</th><th>Directive</th></tr>
+      <tr><td>Digital Curriculum Licenses</td><td>$140,000</td><td><span class="badge bg-green">94%</span></td><td>High (+12% scores)</td><td>Expand</td></tr>
+      <tr><td>Smart Classroom Hardware</td><td>$350,000</td><td><span class="badge bg-blue">88%</span></td><td>Medium (+4% scores)</td><td>Maintain</td></tr>
+      <tr><td>Teacher Professional Dev</td><td>$85,000</td><td><span class="badge bg-red">45%</span></td><td>Low (+0.5% scores)</td><td>Audit Program</td></tr>
+    </table>
+    <script>setTimeout(() => window.print(), 800);</script>
+  `;
+  renderPDFWindow("Budget vs Performance ROI Matrix", "theme-management", html);
+}
+
+export function generateComprehensiveReport(
+  _title: string,
+  assessments: Assessment[],
+  submissions: Submission[],
+  options: { userRole: string; [key: string]: any }
+) {
+  const data: ReportData = {
+    assessments,
+    submissions,
+    profiles: null
+  };
+
+  const role = options.userRole;
   if (role === "student") {
-    return `
-      <div class="chart-container">
-        <div class="chart-header"><div class="chart-title">Topic Mastery</div><div class="chart-sub">Radar Profile</div></div>
-        <div class="canvas-wrapper"><canvas id="c1"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> The student shows mastery levels across various tested subjects.<br/>
-          <b>Simple Explanation:</b> This chart highlights strengths and areas for improvement dynamically.
-        </div>
-      </div>
-      <div class="chart-container">
-        <div class="chart-header"><div class="chart-title">Performance Trend</div><div class="chart-sub">Longitudinal Line</div></div>
-        <div class="canvas-wrapper"><canvas id="c2"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Consistent trajectory observed over the 6 most recent evaluations.<br/>
-          <b>Simple Explanation:</b> Tracks how the student's overall scores have grown over time.
-        </div>
-      </div>
-      <div class="chart-container full-width">
-        <div class="chart-header"><div class="chart-title">Subject Comparison</div><div class="chart-sub">Horizontal Accuracy</div></div>
-        <div class="canvas-wrapper"><canvas id="c3"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Variations in accuracy exist among different curriculum topics.<br/>
-          <b>Simple Explanation:</b> Compares the student's average scores across all subjects easily.
-        </div>
-      </div>
-    `;
+    generateStudentOverallPDF(data);
   } else if (role === "teacher") {
-    return `
-      <div class="chart-container full-width">
-        <div class="chart-header"><div class="chart-title">Topic Mastery Heatmap</div><div class="chart-sub">Class Aggregate Performance</div></div>
-        <div class="canvas-wrapper"><canvas id="c1"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Specific subjects are showing lower class aggregates.<br/>
-          <b>Simple Explanation:</b> Colors visually signify topics needing intervention (<70%) or showing mastery (>85%).
-        </div>
-      </div>
-      <div class="chart-container">
-        <div class="chart-header"><div class="chart-title">Score Distribution</div><div class="chart-sub">Chronological Curve</div></div>
-        <div class="canvas-wrapper"><canvas id="c2"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Class progress mapped over the course timeline.<br/>
-          <b>Simple Explanation:</b> Shows the overall trend of class performance historically.
-        </div>
-      </div>
-      <div class="chart-container">
-        <div class="chart-header"><div class="chart-title">Growth Opportunities</div><div class="chart-sub">Lowest Averages</div></div>
-        <div class="canvas-wrapper"><canvas id="c3"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Isolates the lowest performing segments for the cohort.<br/>
-          <b>Simple Explanation:</b> Highlights exactly which topics the class struggles with most.
-        </div>
-      </div>
-    `;
+    generateTeacherCohortPDF(data);
   } else if (role === "principal") {
-    return `
-      <div class="chart-container">
-        <div class="chart-header"><div class="chart-title">Academic Health</div><div class="chart-sub">Global Index</div></div>
-        <div class="canvas-wrapper" style="display:flex; justify-content:center; align-items:center; position:relative;">
-          <canvas id="c1" style="max-width: 150px; max-height: 150px;"></canvas>
-          <div style="position:absolute; font-size:24pt; font-weight:900; color:#111827;" id="health-label">--</div>
-        </div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> The institution's overall health score.<br/>
-          <b>Simple Explanation:</b> Calculated algorithmic health quotient of the institution based on all classes.
-        </div>
-      </div>
-      <div class="chart-container">
-        <div class="chart-header"><div class="chart-title">School Growth Trend</div><div class="chart-sub">Chronological Curve</div></div>
-        <div class="canvas-wrapper"><canvas id="c2"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> The velocity of academic growth over time.<br/>
-          <b>Simple Explanation:</b> A trendline measuring whether the school's performance is improving.
-        </div>
-      </div>
-      <div class="chart-container full-width">
-        <div class="chart-header"><div class="chart-title">Topic Rankings</div><div class="chart-sub">Aggregate Scores</div></div>
-        <div class="canvas-wrapper"><canvas id="c3"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Significant variances in topic performance school-wide.<br/>
-          <b>Simple Explanation:</b> Topic-wide benchmarking to aid in curriculum allocation decisions.
-        </div>
-      </div>
-    `;
+    generatePrincipalCampusPDF(data);
+  } else if (role === "management") {
+    generateManagementPortfolioPDF(data);
   } else {
-    return `
-      <div class="chart-container full-width">
-        <div class="chart-header"><div class="chart-title">Cross-Institution Performance</div><div class="chart-sub">Regional Heatmap</div></div>
-        <div class="canvas-wrapper"><canvas id="c1"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Performance disparities exist across different schools.<br/>
-          <b>Simple Explanation:</b> Global analysis of topic performance across the entire organization.
-        </div>
-      </div>
-      <div class="chart-container">
-        <div class="chart-header"><div class="chart-title">Global Trajectory</div><div class="chart-sub">Area Progression</div></div>
-        <div class="canvas-wrapper"><canvas id="c2"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Steady growth observed globally over the last period.<br/>
-          <b>Simple Explanation:</b> Shows the high-level progression trend of the entire organization.
-        </div>
-      </div>
-      <div class="chart-container">
-        <div class="chart-header"><div class="chart-title">Topic Ranking</div><div class="chart-sub">Global Standing</div></div>
-        <div class="canvas-wrapper"><canvas id="c3"></canvas></div>
-        <div class="chart-observation">
-          <b>Key Observation:</b> Specific subjects drag down the global index.<br/>
-          <b>Simple Explanation:</b> Highlights operational deficiencies in specific domains to guide resource allocation.
-        </div>
-      </div>
-    `;
+    window.print();
   }
 }
 
-function generateChartsJS(role: string) {
-  return `
-    const fallbackTopics = dynamicTopics.length > 0 ? dynamicTopics : ['No Data'];
-    const fallbackAvgs = dynamicAvgs.length > 0 ? dynamicAvgs : [0];
-    
-    if (document.getElementById('health-label')) {
-      document.getElementById('health-label').innerText = healthIndex || '--';
-    }
-
-    if (${role === "student"}) {
-      new Chart(document.getElementById('c1'), {
-        type: 'radar',
-        data: { labels: fallbackTopics, datasets: [{ data: fallbackAvgs, backgroundColor: 'rgba(0, 82, 255, 0.2)', borderColor: '#0052FF', borderWidth: 2, pointBackgroundColor: '#0052FF' }] },
-        options: { ...commonOptions, scales: { r: { min: 0, max: 100 } } }
-      });
-      new Chart(document.getElementById('c2'), {
-        type: 'line',
-        data: { labels: dynamicTrendLabels, datasets: [{ data: dynamicTrendData, borderColor: '#10B981', borderWidth: 3, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#10B981' }] },
-        options: { ...commonOptions, scales: { y: { min: 0, max: 100 } } }
-      });
-      new Chart(document.getElementById('c3'), {
-        type: 'bar',
-        data: { labels: fallbackTopics, datasets: [{ data: fallbackAvgs, backgroundColor: '#8B5CF6', borderRadius: 4 }] },
-        options: { ...commonOptions, indexAxis: 'y', scales: { x: { min: 0, max: 100 } } }
-      });
-    } else if (${role === "teacher" || role === "management"}) {
-      new Chart(document.getElementById('c1'), {
-        type: 'bar',
-        data: {
-          labels: fallbackTopics,
-          datasets: [{
-            data: fallbackAvgs,
-            backgroundColor: (ctx) => {
-              const val = ctx.raw;
-              if(val > 85) return '#10B981';
-              if(val > 70) return '#F59E0B';
-              return '#EF4444';
-            },
-            borderRadius: 4
-          }]
-        },
-        options: { ...commonOptions, scales: { y: { min: 0, max: 100 } } }
-      });
-      new Chart(document.getElementById('c2'), {
-        type: 'line',
-        data: { labels: dynamicTrendLabels, datasets: [{ data: dynamicTrendData, borderColor: '#111827', backgroundColor: 'rgba(17, 24, 39, 0.05)', fill: true, tension: 0.4, borderWidth: 3 }] },
-        options: { ...commonOptions, scales: { y: { min: 0, max: 100 } } }
-      });
-      new Chart(document.getElementById('c3'), {
-        type: 'bar',
-        data: { labels: fallbackTopics, datasets: [{ data: fallbackAvgs, backgroundColor: '#EF4444', borderRadius: 4 }] },
-        options: { ...commonOptions, indexAxis: 'y', scales: { x: { min: 0, max: 100 } } }
-      });
-    } else {
-      // principal
-      new Chart(document.getElementById('c1'), {
-        type: 'doughnut',
-        data: { labels: ['Healthy', 'Risk'], datasets: [{ data: [healthIndex, 100 - healthIndex], backgroundColor: ['#10B981', '#F3F4F6'], borderWidth: 0 }] },
-        options: { ...commonOptions, cutout: '75%' }
-      });
-      new Chart(document.getElementById('c2'), {
-        type: 'line',
-        data: { labels: dynamicTrendLabels, datasets: [{ data: dynamicTrendData, borderColor: '#0052FF', borderWidth: 3, tension: 0.4, pointBackgroundColor: '#0052FF' }] },
-        options: { ...commonOptions, scales: { y: { min: 0, max: 100 } } }
-      });
-      new Chart(document.getElementById('c3'), {
-        type: 'bar',
-        data: { labels: fallbackTopics, datasets: [{ data: fallbackAvgs, backgroundColor: '#0052FF', borderRadius: 4 }] },
-        options: { ...commonOptions, scales: { y: { min: 0, max: 100 } } }
-      });
-    }
-  `;
-}

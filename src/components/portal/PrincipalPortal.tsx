@@ -348,16 +348,6 @@ export default function PrincipalPortal({ onLogout }: PrincipalPortalProps) {
             role="principal"
             title="School Strategic Reports"
             subtitle="Access institutional performance and operational intelligence briefs"
-            reports={assessments.filter(a => a.status !== "Draft").map((a) => ({
-              id: a.id,
-              name: a.title,
-              date: new Date(a.dateAssigned).toLocaleDateString(),
-              author: "System Engine",
-              type: "academic" as const,
-              status: "ready" as const
-            }))}
-            onPreview={(id) => setSelectedReport(id)}
-            onDownload={(_id) => triggerPDFExport("School Performance Report")}
           />
         )}
 

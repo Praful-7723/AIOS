@@ -224,6 +224,30 @@ const initialQuestions: Question[] = [
     chapter: "Triangles",
     difficulty: "Easy",
     marks: 3
+  },
+  {
+    id: "q11",
+    questionText: "What is the acceleration due to gravity on Earth's surface (approximate)?",
+    type: "mcq",
+    options: ["9.8 m/s²", "8.9 m/s²", "10.5 m/s²", "9.8 cm/s²"],
+    correctAnswer: "9.8 m/s²",
+    subject: "Physics",
+    topic: "Forces",
+    chapter: "Gravity",
+    difficulty: "Easy",
+    marks: 2
+  },
+  {
+    id: "q12",
+    questionText: "Which elements are combined to form Table Salt?",
+    type: "mcq",
+    options: ["Sodium and Chlorine", "Sodium and Carbon", "Hydrogen and Oxygen", "Nitrogen and Carbon"],
+    correctAnswer: "Sodium and Chlorine",
+    subject: "Chemistry",
+    topic: "Atomic Structure",
+    chapter: "Chemical Bonding",
+    difficulty: "Easy",
+    marks: 2
   }
 ];
 
@@ -234,8 +258,8 @@ const initialAssessments: Assessment[] = [
     subject: "Mathematics",
     topic: "Algebra",
     questionIds: ["q1", "q7", "q2", "q10"],
-    status: "Published",
-    dateAssigned: "2026-06-05",
+    status: "Completed",
+    dateAssigned: "2026-05-15",
     totalMarks: 13
   },
   {
@@ -244,8 +268,8 @@ const initialAssessments: Assessment[] = [
     subject: "Physics",
     topic: "Optics",
     questionIds: ["q5", "q8"],
-    status: "Draft",
-    dateAssigned: "2026-06-12",
+    status: "Completed",
+    dateAssigned: "2026-05-22",
     totalMarks: 7
   },
   {
@@ -253,33 +277,108 @@ const initialAssessments: Assessment[] = [
     title: "Chemistry Chapter 3 Practice",
     subject: "Chemistry",
     topic: "Atomic Structure",
-    questionIds: ["q6", "q9"],
+    questionIds: ["q6", "q9", "q12"],
     status: "Completed",
-    dateAssigned: "2026-05-20",
+    dateAssigned: "2026-05-29",
+    totalMarks: 6
+  },
+  {
+    id: "a4",
+    title: "Grade 8 Mathematics Algebra Check",
+    subject: "Mathematics",
+    topic: "Algebra",
+    questionIds: ["q1", "q7"],
+    status: "Completed",
+    dateAssigned: "2026-06-02",
+    totalMarks: 7
+  },
+  {
+    id: "a5",
+    title: "Physics Gravitation Check",
+    subject: "Physics",
+    topic: "Forces",
+    questionIds: ["q4", "q11"],
+    status: "Completed",
+    dateAssigned: "2026-06-04",
+    totalMarks: 4
+  },
+  {
+    id: "a6",
+    title: "Chemistry Semester Final Exam",
+    subject: "Chemistry",
+    topic: "Atomic Structure",
+    questionIds: ["q9", "q12"],
+    status: "Published",
+    dateAssigned: "2026-06-08",
     totalMarks: 4
   }
 ];
 
 const initialSubmissions: Submission[] = [
+  // Grade 8 Division A (Average ~ 90%)
   {
-    id: "sub1",
+    id: "sub_a1_s1",
+    studentId: "student-1",
+    studentName: "Aarav Sharma",
+    assessmentId: "a1",
+    assessmentTitle: "Grade 8 Mathematics Mid-Term",
+    answers: { "q1": "(x - 2)(x - 3) = 0", "q7": "x = 5", "q2": "720 degrees", "q10": "equilateral" },
+    score: 100,
+    marksObtained: 13,
+    totalMarks: 13,
+    dateSubmitted: "2026-05-15"
+  },
+  {
+    id: "sub_a2_s1",
+    studentId: "student-1",
+    studentName: "Aarav Sharma",
+    assessmentId: "a2",
+    assessmentTitle: "Physics Unit 1 Optics Quiz",
+    answers: { "q5": "True", "q8": "Towards the normal" },
+    score: 100,
+    marksObtained: 7,
+    totalMarks: 7,
+    dateSubmitted: "2026-05-22"
+  },
+  {
+    id: "sub_a3_s1",
     studentId: "student-1",
     studentName: "Aarav Sharma",
     assessmentId: "a3",
     assessmentTitle: "Chemistry Chapter 3 Practice",
-    answers: {
-      "q6": "CH4",
-      "q9": "Electron"
-    },
+    answers: { "q6": "CH4", "q9": "Electron", "q12": "Sodium and Chlorine" },
+    score: 100,
+    marksObtained: 6,
+    totalMarks: 6,
+    dateSubmitted: "2026-05-29"
+  },
+  {
+    id: "sub_a4_s1",
+    studentId: "student-1",
+    studentName: "Aarav Sharma",
+    assessmentId: "a4",
+    assessmentTitle: "Grade 8 Mathematics Algebra Check",
+    answers: { "q1": "(x - 2)(x - 3) = 0", "q7": "x = 5" },
+    score: 100,
+    marksObtained: 7,
+    totalMarks: 7,
+    dateSubmitted: "2026-06-02"
+  },
+  {
+    id: "sub_a5_s1",
+    studentId: "student-1",
+    studentName: "Aarav Sharma",
+    assessmentId: "a5",
+    assessmentTitle: "Physics Gravitation Check",
+    answers: { "q4": "Newton's Third Law", "q11": "9.8 m/s²" },
     score: 100,
     marksObtained: 4,
     totalMarks: 4,
-    dateSubmitted: "2026-05-20"
+    dateSubmitted: "2026-06-04"
   },
-  // Extra seed submissions to backfill general class averages
   {
-    id: "sub_seed1",
-    studentId: "student-seed-2",
+    id: "sub_a1_s2",
+    studentId: "student-2",
     studentName: "Meera Nair",
     assessmentId: "a1",
     assessmentTitle: "Grade 8 Mathematics Mid-Term",
@@ -287,23 +386,97 @@ const initialSubmissions: Submission[] = [
     score: 92,
     marksObtained: 12,
     totalMarks: 13,
-    dateSubmitted: "2026-06-01"
+    dateSubmitted: "2026-05-15"
   },
   {
-    id: "sub_seed2",
-    studentId: "student-seed-3",
+    id: "sub_a2_s2",
+    studentId: "student-2",
+    studentName: "Meera Nair",
+    assessmentId: "a2",
+    assessmentTitle: "Physics Unit 1 Optics Quiz",
+    answers: {},
+    score: 85,
+    marksObtained: 6,
+    totalMarks: 7,
+    dateSubmitted: "2026-05-22"
+  },
+  {
+    id: "sub_a3_s2",
+    studentId: "student-2",
+    studentName: "Meera Nair",
+    assessmentId: "a3",
+    assessmentTitle: "Chemistry Chapter 3 Practice",
+    answers: {},
+    score: 83,
+    marksObtained: 5,
+    totalMarks: 6,
+    dateSubmitted: "2026-05-29"
+  },
+  {
+    id: "sub_a1_s5",
+    studentId: "student-5",
+    studentName: "Priya Sharma",
+    assessmentId: "a1",
+    assessmentTitle: "Grade 8 Mathematics Mid-Term",
+    answers: {},
+    score: 92,
+    marksObtained: 12,
+    totalMarks: 13,
+    dateSubmitted: "2026-05-15"
+  },
+  {
+    id: "sub_a2_s5",
+    studentId: "student-5",
+    studentName: "Priya Sharma",
+    assessmentId: "a2",
+    assessmentTitle: "Physics Unit 1 Optics Quiz",
+    answers: {},
+    score: 85,
+    marksObtained: 6,
+    totalMarks: 7,
+    dateSubmitted: "2026-05-22"
+  },
+
+  // Grade 8 Division B (Average ~ 70%)
+  {
+    id: "sub_a1_s3",
+    studentId: "student-3",
     studentName: "Kunal Ghosh",
     assessmentId: "a1",
     assessmentTitle: "Grade 8 Mathematics Mid-Term",
     answers: {},
-    score: 69,
-    marksObtained: 9,
+    score: 76,
+    marksObtained: 10,
     totalMarks: 13,
-    dateSubmitted: "2026-06-01"
+    dateSubmitted: "2026-05-15"
   },
   {
-    id: "sub_seed3",
-    studentId: "student-seed-4",
+    id: "sub_a2_s3",
+    studentId: "student-3",
+    studentName: "Kunal Ghosh",
+    assessmentId: "a2",
+    assessmentTitle: "Physics Unit 1 Optics Quiz",
+    answers: {},
+    score: 71,
+    marksObtained: 5,
+    totalMarks: 7,
+    dateSubmitted: "2026-05-22"
+  },
+  {
+    id: "sub_a3_s3",
+    studentId: "student-3",
+    studentName: "Kunal Ghosh",
+    assessmentId: "a3",
+    assessmentTitle: "Chemistry Chapter 3 Practice",
+    answers: {},
+    score: 66,
+    marksObtained: 4,
+    totalMarks: 6,
+    dateSubmitted: "2026-05-29"
+  },
+  {
+    id: "sub_a1_s4",
+    studentId: "student-4",
     studentName: "Rohan Patel",
     assessmentId: "a1",
     assessmentTitle: "Grade 8 Mathematics Mid-Term",
@@ -311,7 +484,105 @@ const initialSubmissions: Submission[] = [
     score: 54,
     marksObtained: 7,
     totalMarks: 13,
-    dateSubmitted: "2026-06-01"
+    dateSubmitted: "2026-05-15"
+  },
+  {
+    id: "sub_a2_s4",
+    studentId: "student-4",
+    studentName: "Rohan Patel",
+    assessmentId: "a2",
+    assessmentTitle: "Physics Unit 1 Optics Quiz",
+    answers: {},
+    score: 42,
+    marksObtained: 3,
+    totalMarks: 7,
+    dateSubmitted: "2026-05-22"
+  },
+  {
+    id: "sub_a3_s4",
+    studentId: "student-4",
+    studentName: "Rohan Patel",
+    assessmentId: "a3",
+    assessmentTitle: "Chemistry Chapter 3 Practice",
+    answers: {},
+    score: 50,
+    marksObtained: 3,
+    totalMarks: 6,
+    dateSubmitted: "2026-05-29"
+  },
+
+  // Grade 9 Division C (Average ~ 55% - struggling)
+  {
+    id: "sub_a1_s6",
+    studentId: "student-6",
+    studentName: "Vikram Malhotra",
+    assessmentId: "a1",
+    assessmentTitle: "Grade 8 Mathematics Mid-Term",
+    answers: {},
+    score: 61,
+    marksObtained: 8,
+    totalMarks: 13,
+    dateSubmitted: "2026-05-15"
+  },
+  {
+    id: "sub_a2_s6",
+    studentId: "student-6",
+    studentName: "Vikram Malhotra",
+    assessmentId: "a2",
+    assessmentTitle: "Physics Unit 1 Optics Quiz",
+    answers: {},
+    score: 57,
+    marksObtained: 4,
+    totalMarks: 7,
+    dateSubmitted: "2026-05-22"
+  },
+  {
+    id: "sub_a1_s7",
+    studentId: "student-7",
+    studentName: "Sneha Reddy",
+    assessmentId: "a1",
+    assessmentTitle: "Grade 8 Mathematics Mid-Term",
+    answers: {},
+    score: 46,
+    marksObtained: 6,
+    totalMarks: 13,
+    dateSubmitted: "2026-05-15"
+  },
+  {
+    id: "sub_a2_s7",
+    studentId: "student-7",
+    studentName: "Sneha Reddy",
+    assessmentId: "a2",
+    assessmentTitle: "Physics Unit 1 Optics Quiz",
+    answers: {},
+    score: 50,
+    marksObtained: 3.5,
+    totalMarks: 7,
+    dateSubmitted: "2026-05-22"
+  },
+  {
+    id: "sub_a1_s8",
+    studentId: "student-8",
+    studentName: "Amit Patel",
+    assessmentId: "a1",
+    assessmentTitle: "Grade 8 Mathematics Mid-Term",
+    answers: {},
+    score: 54,
+    marksObtained: 7,
+    totalMarks: 13,
+    dateSubmitted: "2026-05-15"
+  },
+  {
+    id: "sub_a2_s8",
+    studentId: "student-8",
+    studentName: "Amit Patel",
+    assessmentId: "a2",
+    assessmentTitle: "Physics Unit 1 Optics Quiz",
+    answers: {},
+    score: 57,
+    marksObtained: 4,
+    totalMarks: 7,
+    dateSubmitted: "2026-05-22"
   }
 ];
 
@@ -322,8 +593,8 @@ const initialProfiles: Record<string, UserProfile> = {
     role: "student",
     classSection: "Grade 8 - Division A",
     rollNumber: "AARAV-8A-2026",
-    overallRating: "84.5%",
-    topicMastery: 72
+    overallRating: "92.4%",
+    topicMastery: 89
   },
   teacher: {
     name: "Ms. Anjali Sen",
@@ -366,40 +637,40 @@ const initialCurriculum: CurriculumTopic[] = [
 
 export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [questions, setQuestions] = useState<Question[]>(() => {
-    const saved = localStorage.getItem("aios_questions");
+    const saved = localStorage.getItem("aios_v3_questions");
     return saved ? JSON.parse(saved) : initialQuestions;
   });
 
   const [assessments, setAssessments] = useState<Assessment[]>(() => {
-    const saved = localStorage.getItem("aios_assessments");
+    const saved = localStorage.getItem("aios_v3_assessments");
     return saved ? JSON.parse(saved) : initialAssessments;
   });
 
   const [submissions, setSubmissions] = useState<Submission[]>(() => {
-    const saved = localStorage.getItem("aios_submissions");
+    const saved = localStorage.getItem("aios_v3_submissions");
     return saved ? JSON.parse(saved) : initialSubmissions;
   });
 
   const [profiles, setProfiles] = useState<Record<string, UserProfile>>(() => {
-    const saved = localStorage.getItem("aios_profiles");
+    const saved = localStorage.getItem("aios_v3_profiles");
     return saved ? JSON.parse(saved) : initialProfiles;
   });
 
   // Sync back to localstorage on changes
   useEffect(() => {
-    localStorage.setItem("aios_questions", JSON.stringify(questions));
+    localStorage.setItem("aios_v3_questions", JSON.stringify(questions));
   }, [questions]);
 
   useEffect(() => {
-    localStorage.setItem("aios_assessments", JSON.stringify(assessments));
+    localStorage.setItem("aios_v3_assessments", JSON.stringify(assessments));
   }, [assessments]);
 
   useEffect(() => {
-    localStorage.setItem("aios_submissions", JSON.stringify(submissions));
+    localStorage.setItem("aios_v3_submissions", JSON.stringify(submissions));
   }, [submissions]);
 
   useEffect(() => {
-    localStorage.setItem("aios_profiles", JSON.stringify(profiles));
+    localStorage.setItem("aios_v3_profiles", JSON.stringify(profiles));
   }, [profiles]);
 
   // ────────────────────────────────────────────────────────

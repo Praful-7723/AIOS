@@ -1,4 +1,3 @@
-import React from "react";
 import {
   LineChart,
   Line,
@@ -11,12 +10,10 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
   Tooltip,
 } from "recharts";
 import {
   Calendar,
-  CheckCircle2,
   TrendingUp,
   AlertTriangle,
   Activity,

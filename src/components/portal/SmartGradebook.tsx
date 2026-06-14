@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Sparkles, User } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useDatabase } from "../../context/DatabaseContext";
+import { MetalButton } from "../ui/button";
 
 export default function SmartGradebook() {
   const { submissions, assessments } = useDatabase();
@@ -20,67 +21,63 @@ export default function SmartGradebook() {
   });
   const topics = Array.from(topicsSet);
 
-  // Map Assessment ID -> Topic for easy lookup
-  const assessmentTopics = new Map<string, string>();
-  assessments.forEach(a => {
-    assessmentTopics.set(a.id, a.topic || "Uncategorized");
-  });
-
-  // Calculate scores per student per topic
-  const getStudentScore = (studentId: string, topic: string) => {
-    const studentSubmissions = submissions.filter(s => s.studentId === studentId);
-    const topicSubmissions = studentSubmissions.filter(s => assessmentTopics.get(s.assessmentId) === topic);
-    
-    if (topicSubmissions.length === 0) return null;
-    
-    const avg = topicSubmissions.reduce((acc, sub) => acc + sub.score, 0) / topicSubmissions.length;
-    return Math.round(avg);
-  };
-
-  // Helper to color cells based on score
-  const getScoreColor = (score: number | null) => {
-    if (score === null) return "bg-gray-100 text-gray-400"; // Edge case: N/A
-    if (score >= 80) return "bg-emerald-500 text-white";
-    if (score >= 60) return "bg-amber-400 text-white";
-    return "bg-red-500 text-white";
+  // Helper: find submission score for student & topic
+  const getTopicScore = (studentId: string, topic: string) => {
+    const matchedSubs = submissions.filter(s => {
+      if (s.studentId !== studentId) return false;
+      const test = assessments.find(a => a.id === s.assessmentId);
+      return test && (test.topic || "Uncategorized") === topic;
+    });
+    if (matchedSubs.length === 0) return null;
+    const total = matchedSubs.reduce((acc, sub) => acc + sub.score, 0);
+    return Math.round(total / matchedSubs.length);
   };
 
   return (
-    <div className="flex flex-col gap-6 text-left">
+    <div className="flex flex-col gap-8 text-left">
       <div>
-        <h1 className="text-2xl font-black text-gray-900 uppercase tracking-wide">Smart Gradebook Matrix</h1>
-        <p className="text-xs text-gray-400 font-semibold mt-1">Heatmap view of student topic masteries</p>
+        <h1 className="text-2xl font-black text-gray-900 uppercase tracking-wide">Dynamic Heatmap Gradebook</h1>
+        <p className="text-xs text-gray-400 font-semibold mt-1">Cross-curriculum grade maps compiled from real submissions data</p>
       </div>
 
-      <div className="bg-white border border-gray-150 rounded-3xl shadow-sm overflow-hidden">
+      {/* Heatmap Grid */}
+      <div className="bg-white border border-gray-150 p-6 rounded-3xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-max text-left border-collapse">
+          <table className="w-full text-left">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-100">
                 <th className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider">Student Name</th>
                 {topics.map((t) => (
-                  <th key={t} className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider text-center w-32">{t}</th>
+                  <th key={t} className="p-4 text-[10px] uppercase font-black text-gray-400 tracking-wider text-center">{t}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {students.map((student) => (
-                <tr key={student.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-                  <td className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#0052FF]/10 text-[#0052FF] flex items-center justify-center">
-                        <User className="w-4 h-4" />
-                      </div>
-                      <span className="text-sm font-bold text-gray-900">{student.name}</span>
+              {students.map((stud) => (
+                <tr key={stud.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                  <td className="p-4 flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-black text-gray-600">
+                      {stud.name.split(" ").map(w => w[0]).join("")}
                     </div>
+                    <span className="text-xs font-bold text-gray-900">{stud.name}</span>
                   </td>
-                  {topics.map((t, idx) => {
-                    const score = getStudentScore(student.id, t);
+
+                  {topics.map((topic) => {
+                    const score = getTopicScore(stud.id, topic);
+                    let cellBg = "bg-gray-50 text-gray-400";
+                    let scoreText = "-";
+                    if (score !== null) {
+                      scoreText = `${score}%`;
+                      if (score >= 75) cellBg = "bg-emerald-50 text-emerald-700 font-black border border-emerald-100";
+                      else if (score >= 50) cellBg = "bg-amber-50 text-amber-700 font-black border border-amber-100";
+                      else cellBg = "bg-red-50 text-red-700 font-black border border-red-100";
+                    }
+
                     return (
-                      <td key={idx} className="p-4 text-center">
-                        <div className={`mx-auto w-10 h-10 flex items-center justify-center rounded-xl text-xs font-black shadow-sm ${getScoreColor(score)}`}>
-                          {score === null ? "N/A" : `${score}%`}
-                        </div>
+                      <td key={topic} className="p-4 text-center">
+                        <span className={`inline-block px-3 py-1 rounded-xl text-[10px] min-w-[50px] ${cellBg}`}>
+                          {scoreText}
+                        </span>
                       </td>
                     );
                   })}
@@ -98,12 +95,13 @@ export default function SmartGradebook() {
             <h4 className="text-sm font-black text-gray-900 uppercase">AI Remediation Planner</h4>
             <span className="text-[10px] font-bold text-gray-400">Generate lesson plans targeting heatmap gaps</span>
           </div>
-          <button 
+          <MetalButton 
             onClick={() => setShowLessonPlan(true)}
-            className="bg-[#0052FF] hover:bg-[#0040D0] text-white px-5 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 shadow-sm transition-all"
+            variant="primary"
+            className="text-xs font-black flex items-center gap-2 h-9 px-4"
           >
             <Sparkles className="w-3.5 h-3.5" /> Generate Plan
-          </button>
+          </MetalButton>
         </div>
 
         {showLessonPlan && (
